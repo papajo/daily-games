@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buddy Grove — Focus Together (version 0)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: #14231a; color: #f0ead8; font-size: 17px; }
+  body.big { font-size: 22px; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-size: 1.9em; margin: 6px 0 2px; line-height: 1.15; }
+  h2 { font-size: 1.35em; margin: 12px 0 6px; }
+  p, li { font-size: 1em; line-height: 1.45; }
+  .hook { color: #cfe3b8; font-size: 1.05em; }
+  .sub { color: #b9c8a6; }
+  .bigbtn { display: block; width: 100%; padding: 16px; margin: 12px 0; font-size: 1.15em; font-family: inherit;
+            background: #7fb069; color: #10220f; border: none; border-radius: 12px; cursor: pointer; }
+  .bigbtn:active { background: #679a52; }
+  .ghostbtn { display: block; width: 100%; padding: 12px; margin: 10px 0; font-size: 1em; font-family: inherit;
+              background: transparent; color: #f0ead8; border: 2px solid #5a7263; border-radius: 12px; cursor: pointer; }
+  .lenbtn { display: block; width: 100%; padding: 14px; margin: 8px 0; font-size: 1.05em; font-family: inherit;
+            background: #1d3325; color: #f0ead8; border: 2px solid #5a7263; border-radius: 12px; cursor: pointer; text-align: center; }
+  .lenbtn.sel { border-color: #e8c33d; background: #2a452f; }
+  .card { background: #1d3325; border-radius: 12px; padding: 12px 16px; margin: 14px 0; }
+  .card h2 { margin-top: 2px; }
+  .code { font-size: 2em; letter-spacing: 6px; text-align: center; font-family: monospace; margin: 10px 0; }
+  input.codein { width: 100%; padding: 12px; font-size: 1.4em; letter-spacing: 4px; text-align: center;
+                 font-family: monospace; text-transform: uppercase; border-radius: 10px; border: 2px solid #5a7263;
+                 background: #0f1c13; color: #f0ead8; }
+  .msg { min-height: 1.4em; color: #ffd94d; text-align: center; }
+  .clock { font-size: 3em; text-align: center; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  .treebox { text-align: center; }
+  .treebox svg { width: 240px; max-width: 80%; height: auto; }
+  .paused { background: #1d3325; border-left: 5px solid #e8c33d; padding: 12px 14px; border-radius: 0 10px 10px 0; font-size: 1.1em; }
+  .foot { color: #8fa58c; font-size: 0.85em; text-align: center; margin-top: 26px; }
+  canvas.share { width: 100%; height: auto; border-radius: 12px; background: #dff0e2; }
+  label.toggle { display: flex; align-items: center; gap: 10px; font-size: 1.05em; margin: 14px 0; }
+  label.toggle input { width: 26px; height: 26px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="game.js"></script>
+<script>
+'use strict';
+var G = window.BuddyGrove;
+var app = document.getElementById('app');
+var today = G.utcDateString(new Date());
+
+var grove = G.loadGrove(localStorage);
+var settings = G.loadSettings(localStorage);
+applyBigText();
+
+var pickedLengthId = 'm15';
+var buddy = null;        // game.js buddy session
+var timer = null;        // setInterval handle
+var sessionInfo = null;  // { mode, lengthMs, startedAt }
+
+function el(html) { app.innerHTML = html; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function prettyDate(ds) {
+  var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var p = ds.split('-');
+  return months[parseInt(p[1], 10) - 1] + ' ' + parseInt(p[2], 10) + ', ' + p[0];
+}
+function applyBigText() { document.body.classList.toggle('big', !!settings.bigText); }
+function persist() { G.saveGrove(localStorage, grove); }
+
+/* ---------------- the tree, drawn in code ----------------
+ * f is the growth fraction, 0 at the start and 1 at the full length. */
+function treeSvg(f) {
+  var ground = 182;
+  var trunkH = 12 + 96 * f;
+  var top = ground - trunkH;
+  var r = 6 + 34 * f;
+  var s = '<svg viewBox="0 0 200 200" role="img" aria-label="a growing tree">';
+  s += '<rect x="0" y="0" width="200" height="200" fill="#dff0e2"/>';
+  s += '<circle cx="178" cy="24" r="12" fill="#ffd94d"/>';
+  s += '<rect x="0" y="' + ground + '" width="200" height="18" fill="#8a6a42"/>';
+  if (f < 0.2) {
+    // a sprout: short stem, two leaves
+    s += '<path d="M100 ' + ground + ' q2 -10 0 -16" stroke="#4e7d3a" stroke-width="3" fill="none"/>';
+    s += '<ellipse cx="93" cy="' + (ground - 16) + '" rx="7" ry="4" fill="#7fb069" transform="rotate(-25 93 ' + (ground - 16) + ')"/>';
+    s += '<ellipse cx="107" cy="' + (ground - 16) + '" rx="7" ry="4" fill="#7fb069" transform="rotate(25 107 ' + (ground - 16) + ')"/>';
+  } else {
+    s += '<rect x="96" y="' + top + '" width="8" height="' + trunkH + '" fill="#7a4a12"/>';
+    s += '<path d="M100 ' + (top + 18) + ' q-16 -8 -22 -20" stroke="#7a4a12" stroke-width="4" fill="none"/>';
+    s += '<path d="M100 ' + (top + 14) + ' q16 -8 22 -18" stroke="#7a4a12" stroke-width="4" fill="none"/>';
+    s += '<circle cx="100" cy="' + (top - r * 0.4) + '" r="' + r + '" fill="#3f7d3a"/>';
+    s += '<circle cx="' + (100 - r * 0.7) + '" cy="' + (top + 2) + '" r="' + (r * 0.65) + '" fill="#4c8a43"/>';
+    s += '<circle cx="' + (100 + r * 0.7) + '" cy="' + (top + 2) + '" r="' + (r * 0.65) + '" fill="#4c8a43"/>';
+    if (f > 0.8) {
+      s += '<circle cx="86" cy="' + (top - 4) + '" r="3.5" fill="#d64545"/>';
+      s += '<circle cx="114" cy="' + (top + 4) + '" r="3.5" fill="#d64545"/>';
+      s += '<circle cx="100" cy="' + (top - 16) + '" r="3.5" fill="#d64545"/>';
+    }
+  }
+  s += '</svg>';
+  return s;
+}
+
+/* ---------------- home ---------------- */
+function renderHome() {
+  stopTimer();
+  var total = G.totalTrees(grove);
+  el(
+    '<h1>Buddy Grove</h1>' +
+    '<p class="sub">Focus Together — ' + prettyDate(today) + '</p>' +
+    '<p class="hook">' + esc(G.HOOK_TEXT) + '</p>' +
+    '<div class="card"><h2>How it works</h2>' +
+    '<p>The Itch: restlessness at the moment you sit down to study and reach for your phone instead.</p>' +
+    '<p>Core action: start a shared focus session in 2 taps.</p>' +
+    '<p>Next step: the big button is Grow another tree with the same buddy.</p></div>' +
+    '<button class="bigbtn" id="soloBtn">Focus solo</button>' +
+    '<button class="bigbtn" id="buddyBtn">Focus with a buddy</button>' +
+    '<button class="ghostbtn" id="groveBtn">My grove (' + total + (total === 1 ? ' tree' : ' trees') + ' grown)</button>' +
+    '<button class="ghostbtn" id="shareBtn">Share card</button>' +
+    '<button class="ghostbtn" id="settingsBtn">Settings</button>' +
+    '<button class="ghostbtn" id="premiumBtn">' + esc(G.PREMIUM_LABEL) + '</button>' +
+    '<p class="msg" id="premiumNote"></p>' +
+    '<p class="foot">Version 0 test build. Everything runs on this device — no account, no server, nothing leaves this device. A tree here never dies; a stopped session rests as a sapling.</p>'
+  );
+  document.getElementById('soloBtn').addEventListener('click', renderSoloSetup);
+  document.getElementById('buddyBtn').addEventListener('click', renderBuddySetup);
+  document.getElementById('groveBtn').addEventListener('click', renderGrove);
+  document.getElementById('shareBtn').addEventListener('click', renderShare);
+  document.getElementById('settingsBtn').addEventListener('click', renderSettings);
+  document.getElementById('premiumBtn').addEventListener('click', function () {
+    document.getElementById('premiumNote').textContent = 'Premium is not on sale in this test build. Nothing to pay.';
+  });
+}
+
+/* ---------------- length picker (shared) ---------------- */
+function lengthPickerHtml() {
+  return G.LENGTHS.map(function (L) {
+    var label = L.label + (L.test ? ' (test length)' : '');
+    return '<button class="lenbtn' + (L.id === pickedLengthId ? ' sel' : '') + '" data-len="' + L.id + '">' + esc(label) + '</button>';
+  }).join('');
+}
+function wireLengthPicker(onPick) {
+  var btns = app.querySelectorAll('[data-len]');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener('click', function () {
+      pickedLengthId = this.getAttribute('data-len');
+      onPick();
+    });
+  }
+}
+
+/* ---------------- solo ---------------- */
+function renderSoloSetup() {
+  el(
+    '<h2>Focus solo</h2>' +
+    '<p>Tap a length (tap 1), then tap Start (tap 2). Put the phone down and let the tree grow.</p>' +
+    lengthPickerHtml() +
+    '<button class="bigbtn" id="startBtn">Start</button>' +
+    '<button class="ghostbtn" id="homeBtn">Home</button>'
+  );
+  wireLengthPicker(renderSoloSetup);
+  document.getElementById('startBtn').addEventListener('click', function () {
+    startSession('solo', G.lengthById(pickedLengthId).ms);
+  });
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+}
+
+/* ---------------- buddy (same-device demo) ---------------- */
+function renderBuddySetup() {
+  buddy = null;
+  el(
+    '<h2>Focus with a buddy</h2>' +
+    '<p><strong>Buddy demo on this device — two-phone sync comes later.</strong> Player A makes a pairing code, Player B types it in on this same device, then both tap Ready.</p>' +
+    '<button class="bigbtn" id="makeCodeBtn">Player A — make a pairing code</button>' +
+    '<div id="codeArea"></div>' +
+    '<button class="ghostbtn" id="homeBtn">Home</button>'
+  );
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+  document.getElementById('makeCodeBtn').addEventListener('click', function () {
+    buddy = G.createBuddySession(G.generatePairingCode());
+    document.getElementById('codeArea').innerHTML =
+      '<div class="card"><p>Player A&rsquo;s pairing code:</p><div class="code">' + buddy.code + '</div>' +
+      '<p>Player B — type the code here:</p>' +
+      '<input class="codein" id="joinInput" maxlength="6" autocomplete="off">' +
+      '<button class="bigbtn" id="joinBtn">Player B — join</button>' +
+      '<p class="msg" id="joinMsg"></p></div>';
+    document.getElementById('joinBtn').addEventListener('click', function () {
+      var attempt = document.getElementById('joinInput').value;
+      var res = G.joinBuddy(buddy, attempt);
+      if (!res.ok) {
+        document.getElementById('joinMsg').textContent = 'That code does not match. Check the letters and try again.';
+        return;
+      }
+      buddy = res.session;
+      renderBuddyReady();
+    });
+  });
+}
+
+function renderBuddyReady() {
+  el(
+    '<h2>Both players, one tree</h2>' +
+    '<p>Paired with code <strong>' + buddy.code + '</strong>. Pick a length, then each player taps their own Ready button. The session starts when both are ready.</p>' +
+    lengthPickerHtml() +
+    '<button class="bigbtn" id="readyA">Player A — Ready' + (buddy.readyA ? ' ✓' : '') + '</button>' +
+    '<button class="bigbtn" id="readyB">Player B — Ready' + (buddy.readyB ? ' ✓' : '') + '</button>' +
+    '<button class="ghostbtn" id="homeBtn">Home</button>'
+  );
+  wireLengthPicker(renderBuddyReady);
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+  document.getElementById('readyA').addEventListener('click', function () {
+    buddy = G.buddyReady(buddy, 'a');
+    if (buddy.status === 'ready') startSession('buddy', G.lengthById(pickedLengthId).ms);
+    else renderBuddyReady();
+  });
+  document.getElementById('readyB').addEventListener('click', function () {
+    buddy = G.buddyReady(buddy, 'b');
+    if (buddy.status === 'ready') startSession('buddy', G.lengthById(pickedLengthId).ms);
+    else renderBuddyReady();
+  });
+}
+
+/* ---------------- the session screen ----------------
+ * Shows ONLY: time left, the growing tree, and the Stop button(s). */
+function startSession(mode, lengthMs) {
+  sessionInfo = { mode: mode, lengthMs: lengthMs, startedAt: Date.now() };
+  var stops = mode === 'buddy'
+    ? '<button class="bigbtn" id="stopA">Player A — Stop</button><button class="bigbtn" id="stopB">Player B — Stop</button>'
+    : '<button class="bigbtn" id="stopBtn">Stop</button>';
+  el(
+    '<div class="clock" id="clock"></div>' +
+    '<div class="treebox" id="treebox"></div>' +
+    stops
+  );
+  if (mode === 'buddy') {
+    document.getElementById('stopA').addEventListener('click', stopSession);
+    document.getElementById('stopB').addEventListener('click', stopSession);
+  } else {
+    document.getElementById('stopBtn').addEventListener('click', stopSession);
+  }
+  tick();
+  timer = setInterval(tick, 200);
+}
+function tick() {
+  var elapsed = Date.now() - sessionInfo.startedAt;
+  var left = Math.max(0, sessionInfo.lengthMs - elapsed);
+  var secs = Math.ceil(left / 1000);
+  var mm = String(Math.floor(secs / 60));
+  var ss = String(secs % 60).padStart(2, '0');
+  document.getElementById('clock').textContent = mm + ':' + ss;
+  document.getElementById('treebox').innerHTML = treeSvg(G.growthFraction(elapsed, sessionInfo.lengthMs));
+  if (left <= 0) finishSession();
+}
+function stopTimer() {
+  if (timer) { clearInterval(timer); timer = null; }
+}
+function stopSession() {
+  stopTimer();
+  if (sessionInfo.mode === 'buddy') grove = G.stopBuddySession(grove, today);
+  else grove = G.recordSoloResult(grove, today, false);
+  persist();
+  renderResult(false, sessionInfo.mode);
+}
+function finishSession() {
+  stopTimer();
+  if (sessionInfo.mode === 'buddy') grove = G.completeBuddySession(grove, today);
+  else grove = G.recordSoloResult(grove, today, true);
+  persist();
+  renderResult(true, sessionInfo.mode);
+}
+
+/* ---------------- result ---------------- */
+function renderResult(grew, mode) {
+  var nextLabel = mode === 'buddy' ? 'Grow another tree with the same buddy' : 'Grow another tree';
+  var body = grew
+    ? '<h2>Your tree grew.</h2><div class="treebox">' + treeSvg(1) + '</div>' +
+      '<p>That is tree number ' + G.totalTrees(grove) + ' in your grove.</p>'
+    : '<p class="paused">' + esc(G.PAUSED_TEXT) + '</p><div class="treebox">' + treeSvg(0.12) + '</div>';
+  el(
+    body +
+    '<button class="bigbtn" id="nextBtn">' + nextLabel + '</button>' +
+    '<button class="ghostbtn" id="groveBtn">My grove</button>' +
+    '<button class="ghostbtn" id="homeBtn">Home</button>'
+  );
+  document.getElementById('nextBtn').addEventListener('click', mode === 'buddy' ? renderBuddySetup : renderSoloSetup);
+  document.getElementById('groveBtn').addEventListener('click', renderGrove);
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+}
+
+/* ---------------- grove ---------------- */
+function renderGrove() {
+  var dates = Object.keys(grove.days).sort().reverse();
+  var list = dates.length
+    ? '<ul>' + dates.map(function (d) {
+        var day = grove.days[d];
+        var parts = [];
+        if (day.trees) parts.push(day.trees + (day.trees === 1 ? ' tree' : ' trees'));
+        if (day.saplings) parts.push(day.saplings + (day.saplings === 1 ? ' sapling' : ' saplings') + ' (paused)');
+        return '<li>' + prettyDate(d) + ' — ' + parts.join(', ') + '</li>';
+      }).join('') + '</ul>'
+    : '<p>No trees yet. Your first session will plant one here.</p>';
+  el(
+    '<h2>My grove</h2>' +
+    '<p>Every tree and sapling you have grown, by day. This is your saved history — it stays.</p>' +
+    '<div class="card">' + list + '</div>' +
+    '<button class="ghostbtn" id="homeBtn">Home</button>'
+  );
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+}
+
+/* ---------------- share card ---------------- */
+function renderShare() {
+  var total = G.totalTrees(grove);
+  var text = G.shareText(Math.max(1, total));
+  el(
+    '<h2>Share card</h2>' +
+    '<canvas class="share" id="card" width="640" height="360"></canvas>' +
+    '<p>' + esc(text) + '</p>' +
+    '<button class="bigbtn" id="dlBtn">Download the card (PNG picture)</button>' +
+    '<button class="ghostbtn" id="copyBtn">Copy the share text</button>' +
+    '<p class="msg" id="copyMsg"></p>' +
+    '<button class="ghostbtn" id="homeBtn">Home</button>'
+  );
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+  drawCard(total, text);
+  document.getElementById('dlBtn').addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = document.getElementById('card').toDataURL('image/png');
+    a.download = 'buddy-grove-card.png';
+    a.click();
+  });
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var msg = document.getElementById('copyMsg');
+    function done() { msg.textContent = 'Share text copied.'; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { msg.textContent = text; });
+    } else {
+      msg.textContent = text;
+    }
+  });
+}
+function drawCard(total, text) {
+  var c = document.getElementById('card');
+  var x = c.getContext('2d');
+  x.fillStyle = '#dff0e2'; x.fillRect(0, 0, 640, 360);
+  x.fillStyle = '#ffd94d'; x.beginPath(); x.arc(586, 48, 26, 0, 7); x.fill();
+  x.fillStyle = '#8a6a42'; x.fillRect(0, 300, 640, 60);
+  // one full-grown tree in the middle
+  x.fillStyle = '#7a4a12'; x.fillRect(312, 196, 16, 108);
+  x.fillStyle = '#3f7d3a';
+  x.beginPath(); x.arc(320, 168, 62, 0, 7); x.fill();
+  x.fillStyle = '#4c8a43';
+  x.beginPath(); x.arc(268, 196, 40, 0, 7); x.fill();
+  x.beginPath(); x.arc(372, 196, 40, 0, 7); x.fill();
+  x.fillStyle = '#d64545';
+  [[296, 176], [344, 188], [320, 140]].forEach(function (p) { x.beginPath(); x.arc(p[0], p[1], 7, 0, 7); x.fill(); });
+  x.fillStyle = '#14231a';
+  x.font = 'bold 30px Georgia, serif';
+  x.fillText('Buddy Grove', 28, 48);
+  x.font = '22px Georgia, serif';
+  x.fillText('Trees today: ' + G.treesOn(grove, today) + ' · Trees in your grove: ' + total, 28, 84);
+  x.font = '19px Georgia, serif';
+  wrapText(x, text, 28, 322, 584, 24);
+}
+function wrapText(x, text, px, py, maxW, lh) {
+  var words = text.split(' ');
+  var line = '';
+  for (var i = 0; i < words.length; i++) {
+    var test = line ? line + ' ' + words[i] : words[i];
+    if (x.measureText(test).width > maxW && line) { x.fillText(line, px, py); line = words[i]; py += lh; }
+    else line = test;
+  }
+  if (line) x.fillText(line, px, py);
+}
+
+/* ---------------- settings ---------------- */
+function renderSettings() {
+  el(
+    '<h2>Settings</h2>' +
+    '<label class="toggle"><input type="checkbox" id="bigText"' + (settings.bigText ? ' checked' : '') + '> Big text</label>' +
+    '<button class="ghostbtn" id="homeBtn">Home</button>' +
+    '<p class="foot">Version 0 test build. The plan&rsquo;s store app comes later; this page is the test version.</p>'
+  );
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+  document.getElementById('bigText').addEventListener('change', function () {
+    settings.bigText = this.checked;
+    G.saveSettings(localStorage, settings);
+    applyBigText();
+  });
+}
+
+renderHome();
+</script>
+</body>
+</html>

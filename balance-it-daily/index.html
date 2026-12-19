@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balance It Daily</title>
+<style>
+  body { font-family: sans-serif; font-size: 20px; margin: 0; padding: 16px; background: #f4f1ea; color: #222; }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 32px; margin: 8px 0; }
+  h2 { font-size: 24px; margin: 16px 0 8px; }
+  p { line-height: 1.4; }
+  button { font-size: 20px; padding: 12px 18px; margin: 4px 4px 4px 0; border: 2px solid #555; border-radius: 10px; background: #fff; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .big-btn { display: block; width: 100%; font-size: 24px; padding: 18px; background: #ffd94d; border-color: #8a6d00; font-weight: bold; margin: 12px 0; }
+  .hook { font-size: 22px; font-weight: bold; }
+  .ad-placeholder { border: 2px dashed #999; color: #666; text-align: center; padding: 14px; margin: 16px 0; border-radius: 10px; font-size: 16px; }
+  .scale-wrap { text-align: center; margin: 20px 0 8px; }
+  #beam { display: flex; justify-content: space-between; align-items: flex-end; border-top: 6px solid #555; padding-top: 8px; transition: transform 0.4s ease; transform-origin: center top; }
+  .pan { width: 46%; }
+  .pan-box { border: 3px solid #555; border-top: none; border-radius: 0 0 60px 60px; min-height: 74px; padding: 8px; background: #e8e2d4; }
+  #right-pan { cursor: pointer; }
+  .pan-total { font-size: 26px; font-weight: bold; margin-top: 6px; }
+  .post { width: 10px; height: 56px; background: #555; margin: 0 auto; }
+  .base { width: 140px; height: 10px; background: #555; margin: 0 auto; border-radius: 5px; }
+  .weight { min-width: 56px; font-weight: bold; background: #cfe3ff; border-color: #33527a; }
+  .weight.selected { background: #ffd94d; border-color: #8a6d00; }
+  .placed-weight { background: #c9ecd0; border-color: #2e6b3e; }
+  #diff-line { font-size: 22px; font-weight: bold; text-align: center; }
+  #result-line { font-size: 22px; min-height: 30px; text-align: center; }
+  #share-card { border: 3px solid #2e6b3e; background: #eef7ee; border-radius: 12px; padding: 14px; text-align: center; }
+  #month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day-cell { border: 1px solid #aaa; border-radius: 8px; padding: 10px 4px; text-align: center; background: #fff; font-size: 16px; }
+  .day-cell.balanced { background: #c9ecd0; border-color: #2e6b3e; font-weight: bold; }
+  .day-cell.practice-only { background: #fff3bf; }
+  .note { color: #555; font-size: 17px; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- Home screen -->
+  <section id="home-screen">
+    <h1>Balance It Daily</h1>
+    <p class="hook">Balance the scale in a few taps and watch it settle level.</p>
+    <p id="today-label"></p>
+    <p id="already-note" class="note"></p>
+    <button id="play-today-btn" class="big-btn" type="button">Play today's scale</button>
+
+    <h2>Practice scales</h2>
+    <button id="practice-small-btn" type="button">Practice — small target</button>
+    <button id="practice-medium-btn" type="button">Practice — medium target</button>
+    <button id="practice-large-btn" type="button">Practice — large target</button>
+
+    <h2>Your month</h2>
+    <button id="month-btn" type="button">Month view</button>
+
+    <h2>How to play</h2>
+    <p>One item sits on the left pan with its weight shown as a plain number. Tap a weight in the tray, then tap the right pan to place it. Tap a placed weight to return it to the tray. When the right total matches the target, tap Check and the scale settles level.</p>
+    <p>Hook (3 seconds): Balance the scale in a few taps and watch it settle level.</p>
+    <p>Share text: It balanced! Left 14, right 14 in Balance It Daily.</p>
+    <p>The Itch: uneasy tilt at the moment the scale tips and you are one weight away from level.</p>
+    <p>Core action: tap a weight, then tap the right pan to place it in 2 taps.</p>
+    <p>Next step: the big button is Share your balanced card and see tomorrow's scale.</p>
+    <p>Every day gives 2 free hints. A hint names one weight from the proven solution that is not on the pan yet. Hints are never sold. No timer, no lives, no score to lose.</p>
+
+    <div class="ad-placeholder">Ad placeholder — Google AdMob at store stage</div>
+    <button id="remove-ads-btn" type="button" disabled>Remove ads — $4.99, coming later</button>
+  </section>
+
+  <!-- Scale screen -->
+  <section id="scale-screen" style="display:none">
+    <h1 id="scale-title">Today's scale</h1>
+    <p id="item-label"></p>
+
+    <div class="scale-wrap">
+      <div id="beam">
+        <div class="pan">
+          <div class="pan-box" id="left-pan-items"></div>
+          <div class="pan-total">Left: <span id="left-total">0</span></div>
+        </div>
+        <div class="pan">
+          <div class="pan-box" id="right-pan" title="Tap to place the picked-up weight">
+            <span id="right-pan-items"></span>
+          </div>
+          <div class="pan-total">Right: <span id="right-total">0</span></div>
+        </div>
+      </div>
+      <div class="post"></div>
+      <div class="base"></div>
+    </div>
+
+    <p id="diff-line"></p>
+
+    <h2>Weight tray — tap a weight, then tap the right pan</h2>
+    <div id="tray"></div>
+
+    <button id="check-btn" class="big-btn" type="button">Check</button>
+    <p id="result-line"></p>
+    <button id="hint-btn" type="button">Hint — 2 left</button>
+    <button id="back-home-btn" type="button">Back to home</button>
+
+    <div id="share-card" style="display:none">
+      <h2>It balanced!</h2>
+      <p id="share-text"></p>
+      <button id="copy-share-btn" type="button">Copy share text</button>
+      <button id="share-back-btn" class="big-btn" type="button">Share your balanced card and see tomorrow's scale</button>
+    </div>
+  </section>
+
+  <!-- Month screen -->
+  <section id="month-screen" style="display:none">
+    <h1 id="month-title">Month</h1>
+    <div id="month-grid"></div>
+    <p class="note">✓ = balanced day · P = practice-only day · plain = not yet. Saved on this device only.</p>
+    <button id="month-back-btn" type="button">Back to home</button>
+  </section>
+
+</main>
+<script src="game.js"></script>
+</body>
+</html>

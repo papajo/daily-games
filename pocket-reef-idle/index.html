@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Reef Idle — version 0</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0b2e4f; color: #eef6fb; }
+  main { max-width: 560px; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 26px; margin: 6px 0 2px; }
+  .tag { color: #bcd9ea; margin: 0 0 10px; font-size: 16px; }
+  #shells { font-size: 34px; font-weight: 700; margin: 8px 0 2px; }
+  #rate { color: #bcd9ea; font-size: 17px; margin: 0 0 10px; }
+  canvas#reef { width: 100%; height: auto; display: block; border-radius: 12px; background: #14608f; }
+  .adbox { border: 2px dashed #7fa8c0; color: #bcd9ea; text-align: center; padding: 14px; border-radius: 10px; margin: 12px 0; font-size: 16px; }
+  button { font-size: 17px; padding: 10px 14px; border: 0; border-radius: 10px; background: #f2a541; color: #1c2b39; font-weight: 600; cursor: pointer; }
+  button:disabled { background: #5b7488; color: #c9d6df; cursor: default; }
+  button.secondary { background: #2e6ea6; color: #eef6fb; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .shop { margin-top: 16px; }
+  .shop h2 { font-size: 21px; margin: 10px 0 6px; }
+  .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #123d63; border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+  .item .info { font-size: 16px; line-height: 1.35; }
+  .item .owned { color: #bcd9ea; font-size: 14px; }
+  #welcome { display: none; background: #fff7e6; color: #1c2b39; border-radius: 12px; padding: 16px; margin: 12px 0; }
+  #welcome h2 { margin: 0 0 8px; font-size: 22px; }
+  #welcome p { font-size: 17px; line-height: 1.45; margin: 6px 0; }
+  .foot { color: #8fb2c9; font-size: 14px; margin: 18px 0 6px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pocket Reef Idle</h1>
+  <p class="tag">Your fish keep earning while you sleep — and no ad will ever interrupt them.</p>
+
+  <div id="welcome">
+    <h2>Welcome back</h2>
+    <p id="welcomeMaths"></p>
+    <button id="collectBtn">Collect shells</button>
+  </div>
+
+  <p id="shells">Shells: 20</p>
+  <p id="rate">Earning 1 shell per minute</p>
+
+  <canvas id="reef" width="640" height="400"></canvas>
+
+  <div class="adbox" id="adBox">Ad placeholder — nothing real runs here.
+    <div class="row" style="justify-content:center; margin-bottom:0;">
+      <button class="secondary" id="removeAdsBtn">Remove ads — $4.99 (test button, no payment)</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="shareBtn">Share my reef (picture)</button>
+  </div>
+
+  <section class="shop">
+    <h2>Fish shop</h2>
+    <div id="fishShop"></div>
+    <h2>Coral shop</h2>
+    <div id="coralShop"></div>
+  </section>
+
+  <p class="foot">Version 0 test build. No account, no server, nothing leaves this device.
+  Your reef is saved on this device only. Paying never buys speed — purchases are decorations or ad removal only.</p>
+</main>
+
+<script src="game.js"></script>
+<script>
+(function () {
+  'use strict';
+  var PR = window.PocketReef;
+  var KEY = 'pocketReefIdleV0';
+
+  // ---------- state ----------
+  var state;
+  try {
+    var saved = localStorage.getItem(KEY);
+    state = saved ? PR.deserialize(saved) : PR.createState(Date.now());
+  } catch (e) {
+    state = PR.createState(Date.now());
+  }
+
+  function save() {
+    state.lastSeen = Date.now();
+    try { localStorage.setItem(KEY, PR.serialize(state)); } catch (e) { /* storage full/blocked: keep playing */ }
+  }
+
+  // ---------- away earnings (computed BEFORE any tick updates lastSeen) ----------
+  var pendingAway = PR.awayEarnings(state, Date.now());
+  if (pendingAway.earnings > 0) {
+    var maths = 'While you were away: ' + pendingAway.rate + ' shells per minute × ' +
+      pendingAway.cappedMinutes + ' minutes = ' + pendingAway.earnings + ' shells.';
+    if (pendingAway.capHit) {
+      maths += ' You were away ' + pendingAway.minutes + ' minutes, and away earnings are capped at ' +
+        PR.AWAY_CAP_MINUTES + ' minutes (8 hours), so the cap is what counts.';
+    }
+    document.getElementById('welcomeMaths').textContent = maths;
+    document.getElementById('welcome').style.display = 'block';
+  }
+  document.getElementById('collectBtn').addEventListener('click', function () {
+    state.shells += pendingAway.earnings;
+    state.lastAwayEarnings = pendingAway.earnings;
+    pendingAway = { earnings: 0 };
+    document.getElementById('welcome').style.display = 'none';
+    save(); render();
+  });
+
+  // ---------- ads placeholder ----------
+  var adBox = document.getElementById('adBox');
+  if (state.adsRemoved) adBox.style.display = 'none';
+  document.getElementById('removeAdsBtn').addEventListener('click', function () {
+    state.adsRemoved = true;
+    adBox.style.display = 'none';
+    save();
+  });
+
+  // ---------- shop ----------
+  function buildShop(elId, items) {
+    var el = document.getElementById(elId);
+    items.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = '<div class="info"><strong></strong><br>' +
+        item.price + ' shells · earns ' + item.rate + ' shells per minute<br>' +
+        '<span class="owned"></span></div>';
+      row.querySelector('strong').textContent = item.name;
+      var btn = document.createElement('button');
+      btn.textContent = 'Buy';
+      btn.dataset.itemId = item.id;
+      btn.addEventListener('click', function () {
+        if (PR.buy(state, item.id)) { save(); render(); }
+      });
+      row.appendChild(btn);
+      el.appendChild(row);
+    });
+  }
+  buildShop('fishShop', PR.FISH);
+  buildShop('coralShop', PR.CORAL);
+
+  function render() {
+    document.getElementById('shells').textContent = 'Shells: ' + Math.floor(state.shells);
+    document.getElementById('rate').textContent =
+      'Earning ' + PR.totalRate(state) + ' shells per minute';
+    document.querySelectorAll('.item').forEach(function (row) {
+      var btn = row.querySelector('button');
+      var id = btn.dataset.itemId;
+      btn.disabled = !PR.canAfford(state, id);
+      row.querySelector('.owned').textContent = 'You own ' + (state.owned[id] || 0);
+    });
+  }
+
+  // ---------- reef drawing ----------
+  var canvas = document.getElementById('reef');
+  var ctx = canvas.getContext('2d');
+
+  // One swimmer per owned fish copy. Placement is fixed per copy index so it is stable.
+  function swimmers() {
+    var list = [];
+    var i = 0;
+    PR.FISH.forEach(function (f) {
+      var n = state.owned[f.id] || 0;
+      for (var k = 0; k < n; k++) {
+        list.push({ item: f, idx: i, seed: (i * 137.5) % 360, yBase: 40 + ((i * 53) % 220), speed: 12 + (i % 5) * 3 });
+        i++;
+      }
+    });
+    return list;
+  }
+
+  function drawFish(c, x, y, size, color, dir, wiggle) {
+    c.save();
+    c.translate(x, y);
+    c.scale(dir, 1);
+    c.fillStyle = color;
+    // body
+    c.beginPath();
+    c.ellipse(0, 0, 22 * size, 12 * size, 0, 0, Math.PI * 2);
+    c.fill();
+    // tail (wiggles)
+    c.beginPath();
+    c.moveTo(-20 * size, 0);
+    c.lineTo(-34 * size, (-9 + wiggle) * size);
+    c.lineTo(-34 * size, (9 + wiggle) * size);
+    c.closePath();
+    c.fill();
+    // fin
+    c.beginPath();
+    c.moveTo(-2 * size, -10 * size);
+    c.lineTo(6 * size, -18 * size);
+    c.lineTo(10 * size, -9 * size);
+    c.closePath();
+    c.fill();
+    // eye
+    c.fillStyle = '#12303f';
+    c.beginPath();
+    c.arc(12 * size, -3 * size, 2.6 * size, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  function drawCoral(c, x, groundY, color, variant) {
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = 5;
+    c.lineCap = 'round';
+    if (variant % 3 === 0) {          // branching coral
+      c.beginPath();
+      c.moveTo(x, groundY);
+      c.lineTo(x, groundY - 34);
+      c.moveTo(x, groundY - 20);
+      c.lineTo(x - 14, groundY - 40);
+      c.moveTo(x, groundY - 26);
+      c.lineTo(x + 13, groundY - 46);
+      c.stroke();
+    } else if (variant % 3 === 1) {   // fan / mound
+      c.beginPath();
+      c.arc(x, groundY, 20, Math.PI, 0);
+      c.fill();
+    } else {                          // anemone spikes
+      c.beginPath();
+      for (var a = -6; a <= 6; a++) {
+        c.moveTo(x, groundY);
+        c.lineTo(x + a * 3, groundY - 26 - Math.abs(6 - Math.abs(a)) * 2);
+      }
+      c.stroke();
+    }
+  }
+
+  function drawReef(c, W, H, tSec) {
+    // water
+    var grad = c.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#1a6ea8');
+    grad.addColorStop(1, '#0d3d63');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, W, H);
+    // sand
+    c.fillStyle = '#c9b183';
+    c.fillRect(0, H - 34, W, 34);
+    // coral along the bottom, one per owned copy
+    var ci = 0;
+    PR.CORAL.forEach(function (item) {
+      var n = state.owned[item.id] || 0;
+      for (var k = 0; k < n; k++) {
+        drawCoral(c, 40 + ((ci * 71) % (W - 80)), H - 32, item.color, ci);
+        ci++;
+      }
+    });
+    // fish
+    swimmers().forEach(function (s) {
+      var range = W - 110;
+      var phase = (tSec * s.speed + s.seed * 7) % (range * 2);
+      var goingRight = phase < range;
+      var x = 55 + (goingRight ? phase : range * 2 - phase);
+      var y = s.yBase + Math.sin(tSec * 1.4 + s.seed) * 7;
+      var wiggle = Math.sin(tSec * 6 + s.seed) * 3;
+      drawFish(c, x, y, s.item.size, s.item.color, goingRight ? 1 : -1, wiggle);
+    });
+  }
+
+  function frame() {
+    drawReef(ctx, canvas.width, canvas.height, performance.now() / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- share picture ----------
+  document.getElementById('shareBtn').addEventListener('click', function () {
+    var off = document.createElement('canvas');
+    off.width = 800; off.height = 600;
+    var c = off.getContext('2d');
+    drawReef(c, 800, 520, 2.5);
+    c.fillStyle = '#0b2e4f';
+    c.fillRect(0, 520, 800, 80);
+    var x = state.lastAwayEarnings > 0 ? state.lastAwayEarnings : Math.floor(state.shells);
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 24px system-ui, sans-serif';
+    var text = 'My pocket aquarium earned ' + x + ' shells while I slept. No forced ads, ever. Try Pocket Reef Idle.';
+    // simple word wrap
+    var words = text.split(' '), line = '', lines = [];
+    words.forEach(function (w) {
+      if (c.measureText(line + w).width > 760 && line) { lines.push(line); line = ''; }
+      line += w + ' ';
+    });
+    lines.push(line);
+    lines.slice(0, 3).forEach(function (ln, i) { c.fillText(ln.trim(), 20, 552 + i * 26); });
+    var a = document.createElement('a');
+    a.download = 'pocket-reef.png';
+    a.href = off.toDataURL('image/png');
+    a.click();
+  });
+
+  // ---------- tick: 1 shell-second per second ----------
+  setInterval(function () {
+    PR.accrue(state, 1);
+    save();
+    render();
+  }, 1000);
+
+  save();
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

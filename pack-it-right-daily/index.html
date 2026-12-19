@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pack It Right Daily — version 0</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: #14202b; color: #f2ede3; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-size: 32px; margin: 6px 0 2px; line-height: 1.15; }
+  h2 { font-size: 23px; margin: 14px 0 6px; }
+  p, li { font-size: 18px; line-height: 1.45; }
+  .date { color: #cdbf9f; font-size: 18px; margin: 0 0 10px; }
+  .hook { font-size: 20px; }
+  .bigbtn { display: block; width: 100%; padding: 17px; margin: 12px 0; font-size: 21px; font-family: inherit;
+            background: #e8a33d; color: #1a1206; border: none; border-radius: 12px; cursor: pointer; }
+  .bigbtn:active { background: #c98a2b; }
+  .ghostbtn { display: block; width: 100%; padding: 12px; margin: 8px 0; font-size: 18px; font-family: inherit;
+              background: transparent; color: #f2ede3; border: 2px solid #5a6a78; border-radius: 12px; cursor: pointer; }
+  .rowbtns { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .rowbtns button { flex: 1; min-width: 100px; padding: 12px 8px; font-size: 17px; font-family: inherit;
+                    background: #22303d; color: #f2ede3; border: 2px solid #5a6a78; border-radius: 10px; cursor: pointer; }
+  .rowbtns button.on { border-color: #e8a33d; background: #3a2c14; }
+  .panel { background: #1a2632; border-radius: 12px; padding: 10px 16px; margin: 14px 0; }
+  .panel h2 { font-size: 20px; margin: 4px 0 8px; }
+  .panel ul { margin: 0; padding-left: 20px; }
+  .adbox { border: 2px dashed #5a6a78; color: #9fb0bd; text-align: center; padding: 16px;
+           border-radius: 12px; margin: 22px 0 8px; font-size: 16px; }
+  .msg { min-height: 26px; font-size: 18px; color: #ffd94d; text-align: center; margin: 8px 0; }
+  .foot { color: #8fa0ae; font-size: 14px; text-align: center; margin-top: 26px; }
+  .board { display: grid; gap: 4px; margin: 12px auto; width: fit-content; }
+  .cell { width: 46px; height: 46px; border: 2px solid #43536a; border-radius: 8px; background: #0e1620;
+          cursor: pointer; padding: 0; font-family: inherit; color: #10131a; overflow: hidden; }
+  .cell span { display: block; font-size: 10px; line-height: 1.1; font-weight: bold; padding: 2px; }
+  .tray { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+  .trayitem { border: 3px solid transparent; border-radius: 10px; background: #22303d; padding: 6px; cursor: pointer;
+              font-family: inherit; color: #f2ede3; }
+  .trayitem.on { border-color: #e8a33d; }
+  .mini { display: grid; gap: 2px; margin: 0 auto 4px; }
+  .mini div { width: 16px; height: 16px; border-radius: 3px; }
+  .trayitem .nm { font-size: 14px; display: block; text-align: center; }
+  .trayitem .sz { font-size: 12px; color: #cdbf9f; display: block; text-align: center; }
+  .win { background: #1d3320; border: 2px solid #3f9e4d; border-radius: 12px; padding: 14px 16px; margin: 14px 0; text-align: center; }
+  .win h2 { margin-top: 2px; }
+  textarea, input[type="text"], select { width: 100%; font-size: 17px; font-family: inherit; padding: 10px;
+    border-radius: 10px; border: 2px solid #5a6a78; background: #0e1620; color: #f2ede3; margin: 8px 0; }
+  canvas { max-width: 100%; border-radius: 12px; margin: 10px 0; }
+  .chart { font-size: 17px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="game.js"></script>
+<script>
+'use strict';
+var G = window.PackItRight;
+var app = document.getElementById('app');
+var today = G.utcDateString(new Date());
+
+var COLORS = {
+  shoes: '#c96f4a', book: '#7a9e43', bottle: '#4a90c9', hat: '#c9a44a',
+  camera: '#8d7fc9', snacks: '#c94a7c', towel: '#4ac0c9', charger: '#9aa4ac',
+  toy: '#e08a3c', umbrella: '#4a6fc9', gloves: '#7fc97f', cap: '#c94a4a'
+};
+
+var view = 'home';           // home | play | maker | code
+var state = null;            // current play state (game.js)
+var playMode = 'daily';      // daily | practice | code
+var practiceSize = 'medium';
+var pickedId = null;         // tray item picked up
+var pickedRotated = false;
+var message = '';
+
+/* maker state */
+var maker = null;            // { sizeName, cols, rows, placements:[{name,w,h,x,y,pw,ph}], shapeIdx, nameIdx, rotated, code }
+
+function el(html) { app.innerHTML = html; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function prettyDate(ds) {
+  var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var p = ds.split('-');
+  return months[parseInt(p[1], 10) - 1] + ' ' + parseInt(p[2], 10) + ', ' + p[0];
+}
+function monthName(ds) {
+  var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return months[parseInt(ds.split('-')[1], 10) - 1] + ' ' + ds.split('-')[0];
+}
+
+/* ---------------- home ---------------- */
+function renderHome() {
+  view = 'home'; state = null; pickedId = null; message = '';
+  var days = G.loadFinishedDays(localStorage);
+  var finishedToday = days.indexOf(today) >= 0;
+  var thisMonth = days.filter(function (d) { return d.slice(0, 7) === today.slice(0, 7); });
+  var chart = thisMonth.length
+    ? '<p class="chart">' + thisMonth.map(function (d) { return '✓ ' + prettyDate(d); }).join('<br>') + '</p>'
+    : '<p>No finished days yet this month. Today could be the first.</p>';
+  var adsGone = G.loadAdsRemoved(localStorage);
+  el(
+    '<h1>Pack It Right Daily</h1>' +
+    '<p class="date">' + prettyDate(today) + ' — one new case for the whole world today.</p>' +
+    '<p class="hook">' + esc(G.HOOK) + '</p>' +
+    '<p>Tap an item, tap where it goes, turn it if you need to. Every item fits — each case is built from a proven packing. No timer, no move limit, no failing.</p>' +
+    '<button class="bigbtn" id="dailyBtn">' + (finishedToday ? "Play Today's Case Again (finished ✓)" : "Play Today's Case") + '</button>' +
+    '<div class="panel"><h2>Practice cases</h2>' +
+    '<div class="rowbtns">' +
+    '<button id="pracSmall">Small (5 × 4)</button>' +
+    '<button id="pracMedium">Medium (6 × 5)</button>' +
+    '<button id="pracLarge">Large (7 × 6)</button>' +
+    '</div></div>' +
+    '<div class="rowbtns">' +
+    '<button id="codeBtn">Enter a case code</button>' +
+    '<button id="makerBtn">Make your own case</button>' +
+    '</div>' +
+    '<div class="panel"><h2>Your finished days — ' + monthName(today) + '</h2>' + chart + '</div>' +
+    (adsGone ? '' :
+      '<div class="adbox">' + esc(G.AD_PLACEHOLDER) + '</div>' +
+      '<button class="ghostbtn" id="adsBtn">' + esc(G.REMOVE_ADS_LABEL) + '</button>') +
+    '<p class="foot">Version 0 test build. No account, no server, nothing leaves this device. Progress is saved on this device only.</p>'
+  );
+  document.getElementById('dailyBtn').addEventListener('click', function () {
+    startPlay(G.dailyCase(today), 'daily');
+  });
+  document.getElementById('pracSmall').addEventListener('click', function () { startPlay(G.practiceCase('small'), 'practice', 'small'); });
+  document.getElementById('pracMedium').addEventListener('click', function () { startPlay(G.practiceCase('medium'), 'practice', 'medium'); });
+  document.getElementById('pracLarge').addEventListener('click', function () { startPlay(G.practiceCase('large'), 'practice', 'large'); });
+  document.getElementById('codeBtn').addEventListener('click', renderCodeEntry);
+  document.getElementById('makerBtn').addEventListener('click', renderMaker);
+  var adsBtn = document.getElementById('adsBtn');
+  if (adsBtn) adsBtn.addEventListener('click', function () { G.saveAdsRemoved(localStorage); renderHome(); });
+}
+
+/* ---------------- play ---------------- */
+function startPlay(caseObj, mode, sizeName) {
+  state = G.newPlayState(caseObj);
+  playMode = mode;
+  if (sizeName) practiceSize = sizeName;
+  pickedId = null; pickedRotated = false; message = '';
+  view = 'play';
+  renderPlay();
+}
+
+function coverMap() {
+  var map = {};
+  state.placements.forEach(function (p) {
+    for (var yy = p.y; yy < p.y + p.h; yy++)
+      for (var xx = p.x; xx < p.x + p.w; xx++) map[yy * state.case.cols + xx] = p;
+  });
+  return map;
+}
+
+function renderPlay() {
+  var c = state.case;
+  var cover = coverMap();
+  var placedIds = {};
+  state.placements.forEach(function (p) { placedIds[p.itemId] = true; });
+
+  var cells = '';
+  for (var y = 0; y < c.rows; y++) {
+    for (var x = 0; x < c.cols; x++) {
+      var p = cover[y * c.cols + x];
+      if (p) {
+        var item = G.itemById(c, p.itemId);
+        cells += '<button class="cell" data-x="' + x + '" data-y="' + y + '" data-placed="' + p.itemId + '" style="background:' + COLORS[item.name] + '"><span>' + esc(item.name) + '</span></button>';
+      } else {
+        cells += '<button class="cell" data-x="' + x + '" data-y="' + y + '"></button>';
+      }
+    }
+  }
+
+  var tray = c.trayOrder.filter(function (id) { return !placedIds[id]; }).map(function (id) {
+    var item = G.itemById(c, id);
+    var d = (pickedId === id) ? G.dimsFor(item, pickedRotated) : { w: item.w, h: item.h };
+    var mini = '';
+    for (var yy = 0; yy < d.h; yy++) for (var xx = 0; xx < d.w; xx++)
+      mini += '<div style="background:' + COLORS[item.name] + '"></div>';
+    return '<button class="trayitem' + (pickedId === id ? ' on' : '') + '" data-tray="' + id + '">' +
+      '<span class="mini" style="grid-template-columns: repeat(' + d.w + ', 16px)">' + mini + '</span>' +
+      '<span class="nm">' + esc(item.name) + '</span>' +
+      '<span class="sz">' + d.w + ' × ' + d.h + '</span></button>';
+  }).join('');
+
+  var won = G.isWon(state);
+  var title = playMode === 'daily' ? "Today's case — " + prettyDate(today)
+    : playMode === 'practice' ? 'Practice case (' + practiceSize + ')'
+    : 'Case from a code';
+
+  var html =
+    '<h2>' + esc(title) + '</h2>' +
+    '<p>' + state.placements.length + ' of ' + c.items.length + ' items packed · Hints left: ' + state.hintsLeft + '</p>' +
+    '<div class="board" style="grid-template-columns: repeat(' + c.cols + ', 46px)">' + cells + '</div>' +
+    '<p class="msg">' + esc(message) + '</p>';
+
+  if (won) {
+    html +=
+      '<div class="win"><h2>The case closes! 🎉</h2>' +
+      '<p>' + esc(G.shareText(c.items.length)) + '</p>' +
+      '<canvas id="cardCanvas" width="640" height="400"></canvas>' +
+      '<div class="rowbtns"><button id="dlBtn">Download card</button><button id="copyBtn">Copy share text</button></div>' +
+      (playMode === 'daily'
+        ? '<button class="bigbtn" id="nextBtn">Pack tomorrow\'s case</button>'
+        : '<button class="bigbtn" id="nextBtn">Pack another case</button>') +
+      '</div>';
+  } else {
+    html +=
+      '<h2>Tray</h2><div class="tray">' + (tray || '<p>Everything is in the case.</p>') + '</div>' +
+      '<div class="rowbtns">' +
+      '<button id="rotateBtn">Rotate item</button>' +
+      '<button id="hintBtn">Hint (' + state.hintsLeft + ' left)</button>' +
+      '<button id="undoBtn">Undo</button>' +
+      '<button id="restartBtn">Restart</button>' +
+      '</div>';
+  }
+  html += '<button class="ghostbtn" id="homeBtn">Back to home</button>';
+  el(html);
+
+  app.querySelectorAll('.cell').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var cx = parseInt(btn.getAttribute('data-x'), 10);
+      var cy = parseInt(btn.getAttribute('data-y'), 10);
+      var placedId = btn.getAttribute('data-placed');
+      if (pickedId) {
+        var r = G.placeItem(state, pickedId, cx, cy, pickedRotated);
+        if (r.ok) { pickedId = null; pickedRotated = false; message = ''; afterMove(); }
+        else message = r.reason;
+        renderPlay();
+      } else if (placedId) {
+        G.removeItem(state, placedId);
+        message = '';
+        renderPlay();
+      }
+    });
+  });
+  app.querySelectorAll('.trayitem').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-tray');
+      if (pickedId === id) { pickedId = null; pickedRotated = false; }
+      else { pickedId = id; pickedRotated = false; }
+      message = '';
+      renderPlay();
+    });
+  });
+
+  if (won) {
+    drawCard();
+    document.getElementById('dlBtn').addEventListener('click', downloadCard);
+    document.getElementById('copyBtn').addEventListener('click', function () {
+      var text = G.shareText(state.case.items.length);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
+      message = 'Share text copied: ' + text;
+      renderPlay();
+    });
+    document.getElementById('nextBtn').addEventListener('click', function () {
+      if (playMode === 'daily') renderHome();
+      else if (playMode === 'practice') startPlay(G.practiceCase(practiceSize), 'practice', practiceSize);
+      else renderHome();
+    });
+  } else {
+    document.getElementById('rotateBtn').addEventListener('click', function () {
+      if (!pickedId) { message = 'Pick an item from the tray first, then rotate it.'; }
+      else { pickedRotated = !pickedRotated; message = ''; }
+      renderPlay();
+    });
+    document.getElementById('hintBtn').addEventListener('click', function () {
+      var r = G.useHint(state);
+      if (r.ok) { pickedId = null; message = 'Hint used — one item placed for you.'; afterMove(); }
+      else if (r.blocked) message = r.message;
+      else message = r.reason;
+      renderPlay();
+    });
+    document.getElementById('undoBtn').addEventListener('click', function () {
+      message = G.undo(state) ? '' : 'Nothing to undo.';
+      renderPlay();
+    });
+    document.getElementById('restartBtn').addEventListener('click', function () {
+      G.restart(state);
+      pickedId = null; pickedRotated = false; message = '';
+      renderPlay();
+    });
+  }
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+}
+
+function afterMove() {
+  if (G.isWon(state) && playMode === 'daily') G.markFinished(localStorage, today);
+}
+
+/* ---------------- share card ---------------- */
+function drawCard() {
+  var canvas = document.getElementById('cardCanvas');
+  if (!canvas) return;
+  var x = canvas.getContext('2d');
+  var c = state.case;
+  x.fillStyle = '#14202b'; x.fillRect(0, 0, 640, 400);
+  x.fillStyle = '#f2ede3'; x.font = 'bold 26px Georgia, serif'; x.textAlign = 'center';
+  x.fillText('Pack It Right Daily', 320, 42);
+  x.font = '19px Georgia, serif'; x.fillStyle = '#ffd94d';
+  x.fillText(G.shareText(c.items.length), 320, 74);
+  var cell = 34, gw = c.cols * cell, gh = c.rows * cell;
+  var ox = (640 - gw) / 2, oy = 100;
+  x.fillStyle = '#6e4525'; x.fillRect(ox - 8, oy - 8, gw + 16, gh + 16);
+  state.placements.forEach(function (p) {
+    var item = G.itemById(c, p.itemId);
+    x.fillStyle = COLORS[item.name];
+    x.fillRect(ox + p.x * cell + 2, oy + p.y * cell + 2, p.w * cell - 4, p.h * cell - 4);
+    x.fillStyle = '#10131a'; x.font = 'bold 12px Georgia, serif';
+    x.fillText(item.name, ox + (p.x + p.w / 2) * cell, oy + (p.y + p.h / 2) * cell + 4);
+  });
+  x.fillStyle = '#8fa0ae'; x.font = '15px Georgia, serif';
+  x.fillText(prettyDate(today), 320, oy + gh + 42);
+}
+
+function downloadCard() {
+  var canvas = document.getElementById('cardCanvas');
+  var a = document.createElement('a');
+  a.download = 'pack-it-right-case.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+/* ---------------- enter a case code ---------------- */
+function renderCodeEntry() {
+  view = 'code';
+  el(
+    '<h2>Enter a case code</h2>' +
+    '<p>A friend made a case and sent you its code? Paste it here and play that exact case.</p>' +
+    '<input type="text" id="codeInput" placeholder="PIR1.6x5....">' +
+    '<p class="msg">' + esc(message) + '</p>' +
+    '<button class="bigbtn" id="playCodeBtn">Play this case</button>' +
+    '<button class="ghostbtn" id="homeBtn">Back to home</button>'
+  );
+  document.getElementById('playCodeBtn').addEventListener('click', function () {
+    var code = document.getElementById('codeInput').value;
+    var dec = G.decodeCase(code);
+    if (!dec.ok) { message = dec.error; renderCodeEntry(); return; }
+    message = '';
+    startPlay(dec.case, 'code');
+  });
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+}
+
+/* ---------------- maker ---------------- */
+function renderMaker() {
+  view = 'maker';
+  if (!maker) {
+    maker = { sizeName: 'medium', cols: G.SIZES.medium.cols, rows: G.SIZES.medium.rows,
+              placements: [], shapeIdx: 0, nameIdx: 0, rotated: false, code: '' };
+  }
+  var covered = 0;
+  var cover = {};
+  maker.placements.forEach(function (p) {
+    for (var yy = p.y; yy < p.y + p.ph; yy++)
+      for (var xx = p.x; xx < p.x + p.pw; xx++) { cover[yy * maker.cols + xx] = p; covered++; }
+  });
+  var full = covered === maker.cols * maker.rows;
+
+  var cells = '';
+  for (var y = 0; y < maker.rows; y++) {
+    for (var x = 0; x < maker.cols; x++) {
+      var p = cover[y * maker.cols + x];
+      cells += p
+        ? '<button class="cell" data-mx="' + x + '" data-my="' + y + '" style="background:' + COLORS[p.name] + '"><span>' + esc(p.name) + '</span></button>'
+        : '<button class="cell" data-mx="' + x + '" data-my="' + y + '"></button>';
+    }
+  }
+  var shape = G.SHAPES[maker.shapeIdx];
+  var pw = maker.rotated ? shape[1] : shape[0];
+  var ph = maker.rotated ? shape[0] : shape[1];
+  var nameOptions = G.ITEM_NAMES.map(function (n, i) {
+    return '<option value="' + i + '"' + (i === maker.nameIdx ? ' selected' : '') + '>' + n + '</option>';
+  }).join('');
+
+  el(
+    '<h2>Make your own case</h2>' +
+    '<p>Fill the case exactly — every square covered, no overlaps. Then get a code and send it to a friend.</p>' +
+    '<div class="rowbtns">' +
+    '<button data-size="small" class="' + (maker.sizeName === 'small' ? 'on' : '') + '">Small (5 × 4)</button>' +
+    '<button data-size="medium" class="' + (maker.sizeName === 'medium' ? 'on' : '') + '">Medium (6 × 5)</button>' +
+    '<button data-size="large" class="' + (maker.sizeName === 'large' ? 'on' : '') + '">Large (7 × 6)</button>' +
+    '</div>' +
+    '<p>Item to place: <strong>' + esc(G.ITEM_NAMES[maker.nameIdx]) + '</strong>, ' + pw + ' × ' + ph + ' squares</p>' +
+    '<div class="rowbtns">' +
+    '<button id="shapeBtn">Item size: ' + shape[0] + ' × ' + shape[1] + ' (tap to change)</button>' +
+    '<button id="mRotateBtn">Rotate</button>' +
+    '</div>' +
+    '<select id="nameSel">' + nameOptions + '</select>' +
+    '<div class="board" style="grid-template-columns: repeat(' + maker.cols + ', 46px)">' + cells + '</div>' +
+    '<p class="msg">' + esc(message) + '</p>' +
+    '<p>' + covered + ' of ' + (maker.cols * maker.rows) + ' squares filled.</p>' +
+    '<div class="rowbtns"><button id="mUndoBtn">Remove last item</button><button id="mClearBtn">Clear the case</button></div>' +
+    (full
+      ? '<button class="bigbtn" id="getCodeBtn">Get my code</button>' +
+        (maker.code ? '<textarea id="codeOut" rows="3" readonly>' + esc(maker.code) + '</textarea>' +
+          '<button class="ghostbtn" id="copyCodeBtn">Copy the code</button>' : '')
+      : '<p>Fill every square to get your code.</p>') +
+    '<button class="ghostbtn" id="homeBtn">Back to home</button>'
+  );
+
+  app.querySelectorAll('[data-size]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var s = G.SIZES[btn.getAttribute('data-size')];
+      maker = { sizeName: btn.getAttribute('data-size'), cols: s.cols, rows: s.rows,
+                placements: [], shapeIdx: maker.shapeIdx, nameIdx: maker.nameIdx, rotated: false, code: '' };
+      message = '';
+      renderMaker();
+    });
+  });
+  app.querySelectorAll('.cell').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mx = parseInt(btn.getAttribute('data-mx'), 10);
+      var my = parseInt(btn.getAttribute('data-my'), 10);
+      var existing = cover[my * maker.cols + mx];
+      if (existing) {
+        maker.placements = maker.placements.filter(function (p) { return p !== existing; });
+        maker.code = ''; message = '';
+        renderMaker();
+        return;
+      }
+      var shp = G.SHAPES[maker.shapeIdx];
+      var w = maker.rotated ? shp[1] : shp[0];
+      var h = maker.rotated ? shp[0] : shp[1];
+      if (mx + w > maker.cols || my + h > maker.rows) { message = 'That does not fit there — it sticks out of the case.'; renderMaker(); return; }
+      for (var yy = my; yy < my + h; yy++)
+        for (var xx = mx; xx < mx + w; xx++)
+          if (cover[yy * maker.cols + xx]) { message = 'That does not fit there — something is already in the way.'; renderMaker(); return; }
+      maker.placements.push({ name: G.ITEM_NAMES[maker.nameIdx], w: shp[0], h: shp[1], x: mx, y: my, pw: w, ph: h });
+      maker.code = ''; message = '';
+      renderMaker();
+    });
+  });
+  document.getElementById('shapeBtn').addEventListener('click', function () {
+    maker.shapeIdx = (maker.shapeIdx + 1) % G.SHAPES.length;
+    renderMaker();
+  });
+  document.getElementById('mRotateBtn').addEventListener('click', function () {
+    maker.rotated = !maker.rotated;
+    renderMaker();
+  });
+  document.getElementById('nameSel').addEventListener('change', function () {
+    maker.nameIdx = parseInt(this.value, 10);
+    renderMaker();
+  });
+  document.getElementById('mUndoBtn').addEventListener('click', function () {
+    maker.placements.pop(); maker.code = ''; message = '';
+    renderMaker();
+  });
+  document.getElementById('mClearBtn').addEventListener('click', function () {
+    maker.placements = []; maker.code = ''; message = '';
+    renderMaker();
+  });
+  var getCodeBtn = document.getElementById('getCodeBtn');
+  if (getCodeBtn) getCodeBtn.addEventListener('click', function () {
+    var items = [], solution = [];
+    maker.placements.forEach(function (p, i) {
+      var id = 'item-' + (i + 1);
+      items.push({ id: id, name: p.name, w: p.w, h: p.h });
+      solution.push({ itemId: id, x: p.x, y: p.y, w: p.pw, h: p.ph });
+    });
+    maker.code = G.encodeCase({ cols: maker.cols, rows: maker.rows, items: items, solution: solution, trayOrder: [] });
+    renderMaker();
+  });
+  var copyCodeBtn = document.getElementById('copyCodeBtn');
+  if (copyCodeBtn) copyCodeBtn.addEventListener('click', function () {
+    var out = document.getElementById('codeOut');
+    out.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out.value);
+    message = 'Code copied.';
+    renderMaker();
+  });
+  document.getElementById('homeBtn').addEventListener('click', renderHome);
+}
+
+renderHome();
+</script>
+</body>
+</html>

@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Trains Daily — version 0</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0; background: #f4f1ea; color: #1c2430;
+    font-size: 19px; line-height: 1.45;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 14px 40px; }
+  h1 { font-size: 30px; margin: 8px 0 2px; }
+  h2 { font-size: 22px; margin: 18px 0 8px; }
+  .sub { color: #4a5568; margin: 0 0 14px; }
+  button {
+    font: inherit; min-height: 52px; padding: 10px 16px; margin: 4px 4px 4px 0;
+    border: 2px solid #1c2430; border-radius: 12px; background: #ffffff;
+    color: #1c2430; cursor: pointer;
+  }
+  button.primary { background: #1c2430; color: #ffffff; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .big-btn { display: block; width: 100%; text-align: left; margin: 6px 0; }
+  .ads {
+    border: 2px dashed #8a8f98; border-radius: 12px; padding: 12px;
+    background: #eceae4; color: #4a5568; margin: 14px 0;
+  }
+  .card {
+    background: #ffffff; border: 1px solid #d8d3c8; border-radius: 14px;
+    padding: 14px; margin: 12px 0;
+  }
+  #boardWrap { background: #fdfcf9; border: 1px solid #d8d3c8; border-radius: 14px; }
+  svg { display: block; width: 100%; height: auto; }
+  .edge { stroke: #9aa3ad; stroke-width: 5; stroke-linecap: round; }
+  .edge.active { stroke: #374151; }
+  .edge.dim { stroke: #c9ced4; stroke-dasharray: 2 10; }
+  .switchHit { fill: transparent; cursor: pointer; }
+  .switchBody { fill: #ffffff; stroke: #1c2430; stroke-width: 3; }
+  .switchTick { stroke: #d43d2a; stroke-width: 5; stroke-linecap: round; }
+  .switchNum { font-size: 17px; font-weight: 700; fill: #1c2430; text-anchor: middle; }
+  .switchGroup.hl .switchBody { stroke: #f08c00; stroke-width: 7; }
+  .stationLabel { font-size: 14px; fill: #1c2430; text-anchor: middle; font-weight: 600; }
+  .entryLabel { font-size: 14px; fill: #4a5568; font-weight: 600; }
+  #status { min-height: 56px; font-weight: 600; }
+  #trainInfo { font-size: 20px; font-weight: 700; margin: 8px 0 2px; }
+  #stars { font-size: 26px; letter-spacing: 3px; color: #f08c00; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  textarea, input[type="text"] {
+    font: inherit; width: 100%; padding: 10px; border: 2px solid #1c2430;
+    border-radius: 10px; background: #ffffff;
+  }
+  .error { color: #b3261e; font-weight: 600; }
+  .chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .chart .dow { text-align: center; color: #4a5568; font-size: 14px; font-weight: 700; }
+  .chart .cell {
+    text-align: center; padding: 7px 0; border-radius: 8px; background: #eceae4;
+    font-size: 15px; min-height: 36px;
+  }
+  .chart .cell.lit { background: #ffd23e; font-weight: 700; }
+  .chart .cell.today { outline: 3px solid #1c2430; }
+  .chart .cell.blank { background: transparent; }
+  .small { font-size: 15px; color: #4a5568; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <!-- ============ HOME ============ -->
+  <section id="screen-home">
+    <h1>Tiny Trains Daily</h1>
+    <p class="sub">Tap the switches. Get every train home. One new map for the whole world every day. No timer, no crashing, no losing — a wrong station just sends the train around again and costs one star.</p>
+
+    <div class="ads" id="adsBox">
+      <strong>Ads placeholder</strong> — nothing real runs here. In a store version this box is where an advert would sit.
+      <div style="margin-top:8px">
+        <button id="removeAdsBtn" type="button">Remove ads — test button, no payment</button>
+      </div>
+    </div>
+    <p class="small hidden" id="adsRemovedNote">Ads are off on this device (test setting only — no payment was taken).</p>
+
+    <button class="big-btn primary" id="dailyBtn" type="button">Play today's daily map</button>
+
+    <h2>Practice</h2>
+    <div class="row">
+      <button data-practice="easy" type="button">Easy — 2 stations</button>
+      <button data-practice="medium" type="button">Medium — 3 stations</button>
+      <button data-practice="hard" type="button">Hard — 4 stations</button>
+    </div>
+
+    <h2>Play a friend's map</h2>
+    <button class="big-btn" id="enterCodeBtn" type="button">Type in a share code</button>
+
+    <h2>Make your own map</h2>
+    <button class="big-btn" id="makerBtn" type="button">Open the simple maker</button>
+
+    <h2 id="chartTitle">Route chart</h2>
+    <div class="card">
+      <div class="chart" id="chart"></div>
+      <p class="small">Finish the daily map and that day lights up gold. Saved on this device only.</p>
+    </div>
+
+    <p class="small">Version 0 test build. No account, no server, nothing leaves this device. Every map is built with a proven switch plan, so every map can be finished.</p>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="screen-game" class="hidden">
+    <div class="row">
+      <button id="homeBtn" type="button">← Home</button>
+      <strong id="gameTitle">Map</strong>
+    </div>
+    <p id="trainInfo"></p>
+    <div id="stars" aria-label="Stars left"></div>
+    <div id="boardWrap"></div>
+    <p id="status" aria-live="polite"></p>
+    <div class="row">
+      <button id="pauseBtn" type="button">Pause</button>
+      <button id="restartBtn" type="button">Restart map</button>
+      <button id="hintBtn" type="button">Hint (3 left)</button>
+    </div>
+    <p class="small">Trains roll on their own, one at a time. Tap a numbered switch to flip it before the train gets there. You can flip switches at any time, even while a train is rolling.</p>
+  </section>
+
+  <!-- ============ ENTER CODE ============ -->
+  <section id="screen-code" class="hidden">
+    <div class="row"><button class="backHome" type="button">← Home</button></div>
+    <h2>Play a shared map</h2>
+    <p>Paste or type the share code. It starts with TT1-.</p>
+    <input type="text" id="codeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TT1-...">
+    <p class="error" id="codeError"></p>
+    <button class="primary" id="playCodeBtn" type="button">Play this code</button>
+  </section>
+
+  <!-- ============ MAKER ============ -->
+  <section id="screen-maker" class="hidden">
+    <div class="row"><button class="backHome" type="button">← Home</button></div>
+    <h2>Simple maker</h2>
+    <p>The track layout is fixed. You pick each station's colour and shape, and how many trains run. The game checks the map can be finished, then gives you a share code.</p>
+    <div class="row" id="makerSizes">
+      <button data-msize="easy" type="button">Easy</button>
+      <button data-msize="medium" type="button">Medium</button>
+      <button data-msize="hard" type="button">Hard</button>
+    </div>
+    <div id="makerStations"></div>
+    <div class="row" style="margin-top:10px">
+      <span>Trains:</span>
+      <button id="trainMinus" type="button" aria-label="Fewer trains">−</button>
+      <strong id="trainCountLabel">6</strong>
+      <button id="trainPlus" type="button" aria-label="More trains">+</button>
+    </div>
+    <p class="error" id="makerError"></p>
+    <button class="primary" id="makeCodeBtn" type="button">Make my map and get the code</button>
+    <div id="makerResult" class="hidden">
+      <h2>Your share code</h2>
+      <textarea id="makerCode" rows="3" readonly></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="playMineBtn" type="button">Play this map</button>
+      </div>
+      <p class="small">Send this code to a friend. They type it in under "Play a friend's map" and get your exact map.</p>
+    </div>
+  </section>
+</main>
+
+<script src="game.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TT = window.TinyTrains;
+  var SCALE = 46, PAD = 34, TICK_MS = 50, EDGE_MS = 900, RETURN_EDGE_MS = 320;
+
+  /* ---------- small helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function px(node) { return { x: PAD + node.x * SCALE, y: PAD + node.y * SCALE }; }
+  function todayUTC() { return new Date().toISOString().slice(0, 10); }
+  function shapeSVG(shape, cx, cy, r, fill) {
+    if (shape === 'circle') return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="#1c2430" stroke-width="2"/>';
+    if (shape === 'square') return '<rect x="' + (cx - r * 0.85) + '" y="' + (cy - r * 0.85) + '" width="' + (r * 1.7) + '" height="' + (r * 1.7) + '" rx="3" fill="' + fill + '" stroke="#1c2430" stroke-width="2"/>';
+    if (shape === 'triangle') return '<polygon points="' + cx + ',' + (cy - r) + ' ' + (cx - r * 0.95) + ',' + (cy + r * 0.8) + ' ' + (cx + r * 0.95) + ',' + (cy + r * 0.8) + '" fill="' + fill + '" stroke="#1c2430" stroke-width="2"/>';
+    // star
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var rad = i % 2 === 0 ? r : r * 0.45;
+      var ang = -Math.PI / 2 + i * Math.PI / 5;
+      pts.push((cx + rad * Math.cos(ang)).toFixed(1) + ',' + (cy + rad * Math.sin(ang)).toFixed(1));
+    }
+    return '<polygon points="' + pts.join(' ') + '" fill="' + fill + '" stroke="#1c2430" stroke-width="2"/>';
+  }
+  function pairName(pairIdx) {
+    var p = TT.PAIRS[pairIdx];
+    return p.name + ' ' + p.shape;
+  }
+
+  /* ---------- screens ---------- */
+  var screens = ['home', 'game', 'code', 'maker'];
+  function show(name) {
+    screens.forEach(function (s) { $('screen-' + s).classList.toggle('hidden', s !== name); });
+    if (name !== 'game') stopTicker();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- ads placeholder (test only) ---------- */
+  if (localStorage.getItem('ttd-ads-removed') === '1') {
+    $('adsBox').classList.add('hidden');
+    $('adsRemovedNote').classList.remove('hidden');
+  }
+  $('removeAdsBtn').addEventListener('click', function () {
+    localStorage.setItem('ttd-ads-removed', '1');
+    $('adsBox').classList.add('hidden');
+    $('adsRemovedNote').classList.remove('hidden');
+  });
+
+  /* ---------- route chart ---------- */
+  function finishedDates() {
+    try { return JSON.parse(localStorage.getItem('ttd-finished') || '[]'); } catch (e) { return []; }
+  }
+  function markFinished(dateStr) {
+    var list = finishedDates();
+    if (list.indexOf(dateStr) < 0) { list.push(dateStr); localStorage.setItem('ttd-finished', JSON.stringify(list)); }
+  }
+  function renderChart() {
+    var now = new Date();
+    var year = now.getUTCFullYear(), month = now.getUTCMonth();
+    var monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    $('chartTitle').textContent = 'Route chart — ' + monthName;
+    var first = new Date(Date.UTC(year, month, 1));
+    var daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    var startBlank = (first.getUTCDay() + 6) % 7; // Monday first
+    var done = finishedDates();
+    var today = todayUTC();
+    var html = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(function (d) { return '<div class="dow">' + d + '</div>'; }).join('');
+    for (var b = 0; b < startBlank; b++) html += '<div class="cell blank"></div>';
+    for (var d = 1; d <= daysInMonth; d++) {
+      var ds = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      var cls = 'cell' + (done.indexOf(ds) >= 0 ? ' lit' : '') + (ds === today ? ' today' : '');
+      html += '<div class="' + cls + '">' + d + (done.indexOf(ds) >= 0 ? ' ★' : '') + '</div>';
+    }
+    $('chart').innerHTML = html;
+  }
+
+  /* ---------- game state ---------- */
+  var G = null;
+  var ticker = null;
+
+  function startGame(map, mode, title) {
+    var layout = TT.getLayout(map.layoutId);
+    G = {
+      map: map, layout: layout, mode: mode, title: title,
+      states: TT.zeroStates(layout),
+      trainIdx: 0, stars: 3, hints: 3, mistakes: 0,
+      paused: false, finished: false,
+      atNode: TT.entryId(layout), visited: [TT.entryId(layout)],
+      phase: 'wait', waitTicks: 12, progress: 0,
+      fromPos: null, toNode: null, toPos: null, returnQueue: [],
+      highlight: null
+    };
+    var e = TT.nodeById(layout, G.atNode);
+    G.trainPos = px(e);
+    G.fromPos = G.trainPos;
+    show('game');
+    $('gameTitle').textContent = title;
+    $('pauseBtn').textContent = 'Pause';
+    setStatus(mode === 'daily'
+      ? 'Daily map for ' + map.date + '. Send every train home.'
+      : 'Send every train home. Tap the numbered switches to flip them.');
+    renderGame();
+    startTicker();
+  }
+
+  function currentTrain() { return G.map.trains[G.trainIdx]; }
+
+  function renderGame() {
+    var layout = G.layout;
+    var w = PAD * 2 + layout.width * SCALE;
+    var h = PAD * 2 + layout.height * SCALE;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Train track map">';
+    // edges
+    layout.nodes.forEach(function (n) {
+      var a = px(n);
+      n.out.forEach(function (targetId, idx) {
+        var b = px(TT.nodeById(layout, targetId));
+        var cls = 'edge';
+        if (n.type === 'switch') cls += (G.states[n.id] === idx ? ' active' : ' dim');
+        s += '<line class="' + cls + '" x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>';
+      });
+    });
+    // stations
+    G.map.stations.forEach(function (st) {
+      var n = TT.nodeById(layout, st.nodeId);
+      var p = px(n);
+      var pair = TT.PAIRS[st.pair];
+      s += shapeSVG(pair.shape, p.x, p.y, 17, pair.hex);
+      s += '<text class="stationLabel" x="' + p.x + '" y="' + (p.y + 34) + '">' + pairName(st.pair) + '</text>';
+    });
+    // entry label
+    var entry = TT.nodeById(layout, TT.entryId(layout));
+    var ep = px(entry);
+    s += '<circle cx="' + ep.x + '" cy="' + ep.y + '" r="7" fill="#1c2430"/>';
+    s += '<text class="entryLabel" x="' + ep.x + '" y="' + (ep.y - 14) + '">start</text>';
+    // switches (big tap targets)
+    TT.switchIds(layout).forEach(function (sid, i) {
+      var n = TT.nodeById(layout, sid);
+      var p = px(n);
+      var target = TT.nodeById(layout, n.out[G.states[sid]]);
+      var tp = px(target);
+      var dx = tp.x - p.x, dy = tp.y - p.y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var tx = p.x + (dx / len) * 15, ty = p.y + (dy / len) * 15;
+      s += '<g class="switchGroup' + (G.highlight === sid ? ' hl' : '') + '" data-switch="' + sid + '">';
+      s += '<circle class="switchHit" cx="' + p.x + '" cy="' + p.y + '" r="30"/>';
+      s += '<circle class="switchBody" cx="' + p.x + '" cy="' + p.y + '" r="16"/>';
+      s += '<line class="switchTick" x1="' + p.x + '" y1="' + p.y + '" x2="' + tx + '" y2="' + ty + '"/>';
+      s += '<text class="switchNum" x="' + p.x + '" y="' + (p.y - 22) + '">' + (i + 1) + '</text>';
+      s += '</g>';
+    });
+    // train
+    if (!G.finished) {
+      var train = currentTrain();
+      var tp2 = TT.PAIRS[train.pair];
+      s += '<g id="trainG" transform="translate(' + G.trainPos.x + ',' + G.trainPos.y + ')">';
+      s += '<circle cx="0" cy="0" r="21" fill="#ffffff" stroke="#1c2430" stroke-width="2"/>';
+      s += shapeSVG(tp2.shape, 0, 0, 12, tp2.hex);
+      s += '</g>';
+    }
+    s += '</svg>';
+    $('boardWrap').innerHTML = s;
+    // switch taps
+    Array.prototype.forEach.call(document.querySelectorAll('.switchGroup'), function (g) {
+      g.addEventListener('click', function () {
+        if (!G || G.finished) return;
+        var sid = g.getAttribute('data-switch');
+        G.states[sid] = G.states[sid] ? 0 : 1;
+        G.highlight = null;
+        renderGame();
+      });
+    });
+    // info line
+    if (G.finished) {
+      $('trainInfo').textContent = 'All trains home!';
+    } else {
+      var t = currentTrain();
+      $('trainInfo').textContent = 'Train ' + (G.trainIdx + 1) + ' of ' + G.map.trains.length +
+        ': send the ' + pairName(t.pair) + ' home';
+    }
+    $('stars').textContent = '★'.repeat(G.stars) + '☆'.repeat(3 - G.stars);
+    $('hintBtn').textContent = 'Hint (' + G.hints + ' left)';
+    $('hintBtn').disabled = G.hints <= 0 || G.finished;
+  }
+
+  function setStatus(msg) { $('status').textContent = msg; }
+
+  /* ---------- animation ---------- */
+  function startTicker() {
+    stopTicker();
+    ticker = setInterval(tick, TICK_MS);
+  }
+  function stopTicker() { if (ticker) { clearInterval(ticker); ticker = null; } }
+
+  function nextNodeFrom(nodeId) {
+    var n = TT.nodeById(G.layout, nodeId);
+    if (!n || n.type === 'station') return null;
+    if (n.type === 'switch') return n.out[G.states[n.id] ? 1 : 0];
+    return n.out[0];
+  }
+
+  function beginLeg(targetId, phase) {
+    var from = TT.nodeById(G.layout, G.atNode);
+    var to = TT.nodeById(G.layout, targetId);
+    G.fromPos = px(from);
+    G.toNode = targetId;
+    G.toPos = px(to);
+    G.progress = 0;
+    G.phase = phase;
+  }
+
+  function tick() {
+    if (!G || G.paused || G.finished) return;
+    if (G.phase === 'wait') {
+      G.waitTicks--;
+      if (G.waitTicks <= 0) {
+        var nxt = nextNodeFrom(G.atNode);
+        if (nxt) beginLeg(nxt, 'move');
+      }
+      return;
+    }
+    if (G.phase === 'move' || G.phase === 'return') {
+      var step = TICK_MS / (G.phase === 'return' ? RETURN_EDGE_MS : EDGE_MS);
+      G.progress += step;
+      if (G.progress >= 1) {
+        G.atNode = G.toNode;
+        G.trainPos = G.toPos;
+        if (G.phase === 'return') {
+          if (G.returnQueue.length) {
+            beginLeg(G.returnQueue.shift(), 'return');
+          } else {
+            G.visited = [G.atNode];
+            G.phase = 'wait'; G.waitTicks = 12;
+          }
+        } else {
+          arriveAtNode();
+        }
+      } else {
+        G.trainPos = {
+          x: G.fromPos.x + (G.toPos.x - G.fromPos.x) * G.progress,
+          y: G.fromPos.y + (G.toPos.y - G.fromPos.y) * G.progress
+        };
+      }
+      var g = document.getElementById('trainG');
+      if (g) g.setAttribute('transform', 'translate(' + G.trainPos.x + ',' + G.trainPos.y + ')');
+    }
+  }
+
+  function arriveAtNode() {
+    var node = TT.nodeById(G.layout, G.atNode);
+    if (node.type !== 'station') {
+      G.visited.push(G.atNode);
+      var nxt = nextNodeFrom(G.atNode);
+      if (nxt) beginLeg(nxt, 'move');
+      return;
+    }
+    // At a station: home or wrong?
+    var train = currentTrain();
+    if (G.atNode === train.targetNodeId) {
+      G.trainIdx++;
+      if (G.trainIdx >= G.map.trains.length) { winGame(); return; }
+      setStatus('Home! That train is in. ' + (G.map.trains.length - G.trainIdx) + ' to go.');
+      sendTrainBackToStart(false);
+    } else {
+      G.stars = TT.scoreAfterLoop(G.stars);
+      G.mistakes++;
+      setStatus('Wrong station — no harm done. The train loops back to the start and you lose one star.');
+      sendTrainBackToStart(true);
+    }
+    renderGame();
+  }
+
+  function sendTrainBackToStart(viaVisited) {
+    if (viaVisited && G.visited.length) {
+      G.returnQueue = G.visited.slice().reverse();
+      beginLeg(G.returnQueue.shift(), 'return');
+    } else {
+      G.atNode = TT.entryId(G.layout);
+      G.trainPos = px(TT.nodeById(G.layout, G.atNode));
+      G.visited = [G.atNode];
+      G.phase = 'wait'; G.waitTicks = 12;
+    }
+  }
+
+  function winGame() {
+    G.finished = true;
+    if (G.mode === 'daily' && G.map.date) markFinished(G.map.date);
+    setStatus('All trains home! You kept ' + G.stars + ' of 3 stars' +
+      (G.mistakes ? ' with ' + G.mistakes + ' loop-back' + (G.mistakes > 1 ? 's' : '') + '.' : ' — a perfect run.') +
+      (G.mode === 'daily' ? ' Today is lit up on your route chart.' : ''));
+    renderGame();
+    renderChart();
+  }
+
+  /* ---------- game buttons ---------- */
+  $('pauseBtn').addEventListener('click', function () {
+    if (!G) return;
+    G.paused = !G.paused;
+    $('pauseBtn').textContent = G.paused ? 'Resume' : 'Pause';
+    if (G.paused) setStatus('Paused. Take your time — there is no timer.');
+  });
+  $('restartBtn').addEventListener('click', function () {
+    if (!G) return;
+    startGame(G.map, G.mode, G.title);
+  });
+  $('homeBtn').addEventListener('click', function () { show('home'); renderChart(); });
+  $('hintBtn').addEventListener('click', function () {
+    if (!G || G.finished || G.hints <= 0) return;
+    if (G.phase !== 'wait' || G.atNode !== TT.entryId(G.layout)) {
+      setStatus('Hint lands on the next train — this one is already rolling.');
+      return;
+    }
+    var train = currentTrain();
+    var combo = TT.findCombo(G.layout, train.targetNodeId);
+    if (!combo) { setStatus('No hint from here — restart the map.'); return; }
+    G.hints--;
+    var ids = TT.switchIds(G.layout);
+    var diff = null;
+    for (var i = 0; i < ids.length; i++) {
+      if (combo[ids[i]] !== G.states[ids[i]]) { diff = ids[i]; break; }
+    }
+    if (!diff) {
+      setStatus('You are set — let the train roll.');
+    } else {
+      G.highlight = diff;
+      setStatus('Hint: try flipping switch ' + (ids.indexOf(diff) + 1) + ' (ringed in orange).');
+      setTimeout(function () { if (G && G.highlight === diff) { G.highlight = null; renderGame(); } }, 5000);
+    }
+    renderGame();
+  });
+
+  /* ---------- home buttons ---------- */
+  $('dailyBtn').textContent = 'Play today\'s daily map — ' +
+    new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  $('dailyBtn').addEventListener('click', function () {
+    var map = TT.dailyMap(todayUTC());
+    if (!map) { alert('Today\'s map could not be made. Please try again.'); return; }
+    startGame(map, 'daily', 'Daily map');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-practice]'), function (btn) {
+    btn.addEventListener('click', function () {
+      var size = btn.getAttribute('data-practice');
+      var seed = (Date.now() % 2147483647) >>> 0;
+      var map = TT.generateMap(size, seed);
+      if (!map) { alert('That map could not be made. Please try again.'); return; }
+      startGame(map, 'practice', 'Practice — ' + size);
+    });
+  });
+
+  /* ---------- code screen ---------- */
+  $('enterCodeBtn').addEventListener('click', function () { $('codeError').textContent = ''; show('code'); });
+  $('playCodeBtn').addEventListener('click', function () {
+    var res = TT.decodeCode($('codeInput').value);
+    if (!res.ok) { $('codeError').textContent = res.error; return; }
+    startGame(res.map, 'shared', 'Shared map');
+  });
+
+  /* ---------- maker ---------- */
+  var maker = { size: 'easy', layout: null, pairs: [], trainCount: 6, map: null };
+  function makerLoad(size) {
+    maker.size = size;
+    maker.layout = TT.layoutsForSize(size)[0];
+    var count = TT.stationIds(maker.layout).length;
+    maker.pairs = [];
+    for (var i = 0; i < count; i++) maker.pairs.push(i);
+    maker.map = null;
+    $('makerResult').classList.add('hidden');
+    $('makerError').textContent = '';
+    renderMakerStations();
+  }
+  function renderMakerStations() {
+    var html = '';
+    maker.pairs.forEach(function (pairIdx, slot) {
+      html += '<div class="card"><strong>Station ' + (slot + 1) + ':</strong> ' + pairName(pairIdx) +
+        '<div style="margin-top:6px"><button type="button" data-slot="' + slot + '">Change colour and shape</button></div></div>';
+    });
+    $('makerStations').innerHTML = html;
+    Array.prototype.forEach.call($('makerStations').querySelectorAll('button[data-slot]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var slot = Number(btn.getAttribute('data-slot'));
+        var next = maker.pairs[slot];
+        do { next = (next + 1) % TT.PAIRS.length; } while (maker.pairs.indexOf(next) >= 0);
+        maker.pairs[slot] = next;
+        renderMakerStations();
+      });
+    });
+    $('trainCountLabel').textContent = maker.trainCount;
+  }
+  $('makerBtn').addEventListener('click', function () { makerLoad('easy'); show('maker'); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-msize]'), function (btn) {
+    btn.addEventListener('click', function () { makerLoad(btn.getAttribute('data-msize')); });
+  });
+  $('trainMinus').addEventListener('click', function () {
+    maker.trainCount = Math.max(3, maker.trainCount - 1); $('trainCountLabel').textContent = maker.trainCount;
+  });
+  $('trainPlus').addEventListener('click', function () {
+    maker.trainCount = Math.min(10, maker.trainCount + 1); $('trainCountLabel').textContent = maker.trainCount;
+  });
+  $('makeCodeBtn').addEventListener('click', function () {
+    var rng = TT.mulberry32((Date.now() % 2147483647) >>> 0);
+    var stCount = maker.pairs.length;
+    var targets = [];
+    for (var i = 0; i < maker.trainCount; i++) targets.push(Math.floor(rng() * stCount));
+    var map = TT.buildMap(maker.layout, maker.pairs.slice(), targets, null);
+    if (!map) { $('makerError').textContent = 'That map cannot be solved. Try a different mix.'; return; }
+    $('makerError').textContent = '';
+    maker.map = map;
+    $('makerCode').value = TT.encodeCode(map);
+    $('makerResult').classList.remove('hidden');
+  });
+  $('playMineBtn').addEventListener('click', function () {
+    if (maker.map) startGame(maker.map, 'maker', 'Your map');
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.backHome'), function (btn) {
+    btn.addEventListener('click', function () { show('home'); renderChart(); });
+  });
+
+  renderChart();
+})();
+</script>
+</body>
+</html>

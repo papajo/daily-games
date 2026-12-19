@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real or Render? Daily — version 0</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: #101820; color: #f2ede3; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-size: 34px; margin: 6px 0 2px; line-height: 1.15; }
+  h2 { font-size: 24px; margin: 10px 0 6px; }
+  p, li { font-size: 18px; line-height: 1.45; }
+  .date { color: #cdbf9f; font-size: 18px; margin: 0 0 14px; }
+  .bigbtn { display: block; width: 100%; padding: 18px; margin: 14px 0; font-size: 22px; font-family: inherit;
+            background: #e8a33d; color: #1a1206; border: none; border-radius: 12px; cursor: pointer; }
+  .bigbtn:active { background: #c98a2b; }
+  .ghostbtn { display: block; width: 100%; padding: 13px; margin: 10px 0; font-size: 18px; font-family: inherit;
+              background: transparent; color: #f2ede3; border: 2px solid #5a6a78; border-radius: 12px; cursor: pointer; }
+  .scores { background: #1a2632; border-radius: 12px; padding: 10px 16px; margin: 16px 0; }
+  .scores h2 { font-size: 20px; margin: 4px 0 8px; }
+  .scores ul { margin: 0; padding-left: 20px; }
+  .adbox { border: 2px dashed #5a6a78; color: #9fb0bd; text-align: center; padding: 16px;
+           border-radius: 12px; margin: 22px 0 8px; font-size: 16px; }
+  .question { font-size: 24px; text-align: center; margin: 8px 0 4px; }
+  .subject { text-align: center; color: #cdbf9f; font-size: 19px; margin: 0 0 10px; }
+  .pair { display: flex; gap: 10px; }
+  @media (max-width: 480px) { .pair { flex-direction: column; } }
+  .pic { flex: 1; background: #fff; border: 4px solid transparent; border-radius: 12px; padding: 0;
+         cursor: pointer; position: relative; overflow: hidden; }
+  .pic svg { display: block; width: 100%; height: auto; }
+  .pic .sample { position: absolute; top: 6px; left: 8px; font-size: 11px; letter-spacing: 1px;
+                 color: #555; background: rgba(255,255,255,.75); padding: 1px 5px; border-radius: 4px; font-family: monospace; }
+  .pic.ai-mark { border-color: #d64545; }
+  .pic.real-mark { border-color: #3f9e4d; }
+  .badge { position: absolute; bottom: 6px; right: 8px; font-size: 14px; font-weight: bold; padding: 2px 8px;
+           border-radius: 6px; color: #fff; }
+  .badge.ai { background: #d64545; }
+  .badge.real { background: #3f9e4d; }
+  .verdict { font-size: 26px; text-align: center; margin: 14px 0 4px; }
+  .tell { background: #1a2632; border-left: 5px solid #e8a33d; padding: 10px 14px; font-size: 18px; border-radius: 0 10px 10px 0; }
+  .progress { text-align: center; color: #cdbf9f; font-size: 17px; }
+  .score { font-size: 54px; text-align: center; margin: 10px 0; }
+  .honest { background: #1a2632; padding: 12px 16px; border-radius: 12px; font-size: 18px; }
+  .foot { color: #8fa0ae; font-size: 14px; text-align: center; margin-top: 26px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="game.js"></script>
+<script>
+'use strict';
+var G = window.RealOrRender;
+var app = document.getElementById('app');
+var today = G.utcDateString(new Date());
+var session = null;      // current game state from game.js
+var lastVerdict = null;  // { correct, pair } after an answer
+
+function el(html) { app.innerHTML = html; }
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function prettyDate(ds) {
+  var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var parts = ds.split('-');
+  return months[parseInt(parts[1], 10) - 1] + ' ' + parseInt(parts[2], 10) + ', ' + parts[0];
+}
+
+/* ---------------- home ---------------- */
+function renderHome() {
+  session = null; lastVerdict = null;
+  var scores = G.loadScores(localStorage);
+  var finishedToday = Object.prototype.hasOwnProperty.call(scores, today);
+  var dates = Object.keys(scores).sort().reverse();
+  var list = dates.length
+    ? '<ul>' + dates.map(function (d) { return '<li>' + prettyDate(d) + ' — ' + scores[d] + '/5</li>'; }).join('') + '</ul>'
+    : '<p>No finished days yet. Today could be the first.</p>';
+  var playLabel = finishedToday ? "See Today's Score (" + scores[today] + '/5)' : "Play Today's 5";
+  var adsGone = G.loadAdsRemoved(localStorage);
+  el(
+    '<h1>Real or Render? Daily</h1>' +
+    '<p class="date">' + prettyDate(today) + ' — the same 5 pairs for everyone today.</p>' +
+    '<p>Each pair shows the same subject twice: one real photo, one picture made by AI (Artificial Intelligence). Tap the fake. Every answer explains the tell.</p>' +
+    '<button class="bigbtn" id="playBtn">' + playLabel + '</button>' +
+    '<div class="scores"><h2>Your past scores</h2>' + list + '</div>' +
+    (adsGone ? '' :
+      '<div class="adbox">Ad placeholder — nothing real runs here</div>' +
+      '<button class="ghostbtn" id="adsBtn">Remove ads — $4.99 (test button, no payment)</button>') +
+    '<p class="foot">Version 0 test build. Pictures are samples drawn in code, labelled SAMPLE. No account, no server, nothing leaves this device.</p>'
+  );
+  document.getElementById('playBtn').addEventListener('click', function () {
+    var start = G.startPlay(localStorage, today);
+    if (start.mode === 'finished') { renderEnd(start.score); }
+    else { session = start.state; renderPair(); }
+  });
+  var adsBtn = document.getElementById('adsBtn');
+  if (adsBtn) adsBtn.addEventListener('click', function () {
+    G.saveAdsRemoved(localStorage); renderHome();
+  });
+}
+
+/* ---------------- pair screen ---------------- */
+function pictureHtml(entry, side) {
+  var isAi = entry.aiSide === side;
+  return '<button class="pic" data-side="' + side + '" aria-label="picture on the ' + side + '">' +
+    '<span class="sample">SAMPLE</span>' +
+    '<svg viewBox="0 0 200 150" role="img" aria-label="' + esc(entry.pair.subject) + '">' +
+    paintScene(entry.pair.scene, isAi) +
+    '</svg></button>';
+}
+
+function renderPair() {
+  var entry = session.set[session.index];
+  el(
+    '<p class="progress">Pair ' + (session.index + 1) + ' of 5 &nbsp;·&nbsp; Score so far: ' + session.score + '</p>' +
+    '<h2 class="question">Which one was made by AI?</h2>' +
+    '<p class="subject">' + esc(entry.pair.subject) + '</p>' +
+    '<div class="pair">' + pictureHtml(entry, 'left') + pictureHtml(entry, 'right') + '</div>' +
+    '<p class="foot">Both pictures are code-drawn samples. The real one has small uneven details; the AI one carries one tell.</p>'
+  );
+  var pics = app.querySelectorAll('.pic');
+  for (var i = 0; i < pics.length; i++) {
+    pics[i].addEventListener('click', function () {
+      var side = this.getAttribute('data-side');
+      var result = G.answer(session, side);
+      if (result.refused) return;
+      lastVerdict = { correct: result.correct, entry: entry };
+      session = result.state;
+      // Save the score the moment the last answer lands, so it is kept
+      // even if the player closes the page before tapping "See My Score".
+      if (session.finished) G.finishGame(localStorage, session);
+      renderVerdict();
+    });
+  }
+}
+
+function renderVerdict() {
+  var entry = lastVerdict.entry;
+  function pic(side) {
+    var isAi = entry.aiSide === side;
+    return '<div class="pic ' + (isAi ? 'ai-mark' : 'real-mark') + '">' +
+      '<span class="sample">SAMPLE</span>' +
+      '<svg viewBox="0 0 200 150" role="img">' + paintScene(entry.pair.scene, isAi) + '</svg>' +
+      '<span class="badge ' + (isAi ? 'ai' : 'real') + '">' + (isAi ? 'AI-made' : 'Real photo') + '</span></div>';
+  }
+  var last = session.index >= session.set.length;
+  el(
+    '<p class="progress">Pair ' + session.index + ' of 5 &nbsp;·&nbsp; Score so far: ' + session.score + '</p>' +
+    '<h2 class="verdict">' + (lastVerdict.correct ? 'Right!' : 'Not this time.') + '</h2>' +
+    '<p class="subject">' + esc(entry.pair.subject) + '</p>' +
+    '<div class="pair">' + pic('left') + pic('right') + '</div>' +
+    '<p class="tell">' + esc(entry.pair.tell) + '</p>' +
+    '<button class="bigbtn" id="nextBtn">' + (last ? 'See My Score' : 'Next Pair') + '</button>'
+  );
+  document.getElementById('nextBtn').addEventListener('click', function () {
+    if (session.finished) {
+      G.finishGame(localStorage, session);
+      renderEnd(session.score, session.answers);
+    } else {
+      renderPair();
+    }
+  });
+}
+
+/* ---------------- end screen ---------------- */
+function renderEnd(score, answers) {
+  var recap = '';
+  if (answers && answers.length) {
+    var byId = {};
+    G.PAIRS.forEach(function (p) { byId[p.id] = p.subject; });
+    recap = '<div class="scores"><h2>Pair by pair</h2><ul>' +
+      answers.map(function (a, i) {
+        return '<li>Pair ' + (i + 1) + ' — ' + esc(byId[a.pairId] || '') + ': ' +
+          (a.correct ? 'Right' : 'Wrong') + '</li>';
+      }).join('') + '</ul></div>';
+  }
+  el(
+    '<h1>Real or Render? Daily</h1>' +
+    '<p class="date">' + prettyDate(today) + '</p>' +
+    '<div class="score">' + score + ' / 5</div>' +
+    recap +
+    '<p class="honest">Clues help, but they are not proof. A good fake can have no visible clue — checking the source still matters.</p>' +
+    '<button class="bigbtn" id="shareBtn">Share My Score</button>' +
+    '<button class="ghostbtn" id="doneBtn">Done</button>' +
+    '<p class="foot">Come back tomorrow for 5 new pairs. A finished day cannot be replayed for a new score.</p>'
+  );
+  document.getElementById('shareBtn').addEventListener('click', function () { shareCard(score); });
+  document.getElementById('doneBtn').addEventListener('click', renderHome);
+}
+
+function shareCard(score) {
+  var c = document.createElement('canvas');
+  c.width = 640; c.height = 360;
+  var x = c.getContext('2d');
+  x.fillStyle = '#101820'; x.fillRect(0, 0, 640, 360);
+  x.fillStyle = '#e8a33d'; x.fillRect(0, 0, 640, 10);
+  x.fillStyle = '#f2ede3'; x.textAlign = 'center';
+  x.font = 'bold 40px Georgia, serif';
+  x.fillText('Real or Render? Daily', 320, 90);
+  x.font = 'bold 72px Georgia, serif';
+  x.fillText(score + ' / 5', 320, 185);
+  x.font = '24px Georgia, serif';
+  var text = G.shareText(score);
+  x.fillText(text, 320, 250);
+  x.fillStyle = '#cdbf9f'; x.font = '20px Georgia, serif';
+  x.fillText(prettyDate(today), 320, 300);
+  var a = document.createElement('a');
+  a.download = 'real-or-render-score.png';
+  a.href = c.toDataURL('image/png');
+  a.click();
+}
+
+renderHome();
+</script>
+
+<script>
+'use strict';
+/* ---------- sample scenes, drawn in code ----------
+ * Every scene returns SVG shapes for a 200x150 picture.
+ * ai=false: the "real" version — small uneven, hand-drawn-feeling details.
+ * ai=true:  the same scene carrying exactly the one tell from the plan. */
+function paintScene(scene, ai) {
+  switch (scene) {
+    case 'cat': return sceneCat(ai);
+    case 'coffee': return sceneCoffee(ai);
+    case 'bicycle': return sceneBicycle(ai);
+    case 'oranges': return sceneOranges(ai);
+    case 'dog': return sceneDog(ai);
+    case 'lighthouse': return sceneLighthouse(ai);
+    case 'hands': return sceneHands(ai);
+    case 'market': return sceneMarket(ai);
+    case 'cabin': return sceneCabin(ai);
+    case 'pancakes': return scenePancakes(ai);
+    case 'parrot': return sceneParrot(ai);
+    case 'bus': return sceneBus(ai);
+    case 'sunflowers': return sceneSunflowers(ai);
+    case 'kettle': return sceneKettle(ai);
+    case 'fridge': return sceneFridge(ai);
+  }
+  return '';
+}
+function bg(fill) { return '<rect width="200" height="150" fill="' + fill + '"/>'; }
+function line(x1, y1, x2, y2, color, w) {
+  return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color + '" stroke-width="' + (w || 2) + '" stroke-linecap="round"/>';
+}
+function circ(cx, cy, r, fill, stroke) {
+  return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="1.5"' : '') + '/>';
+}
+function rect(x, y, w, h, fill, stroke) {
+  return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="1.5"' : '') + '/>';
+}
+function ell(cx, cy, rx, ry, fill) {
+  return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '"/>';
+}
+function path(d, color, w, fill) {
+  return '<path d="' + d + '" stroke="' + color + '" stroke-width="' + (w || 2) + '" fill="' + (fill || 'none') + '" stroke-linecap="round"/>';
+}
+function txt(x, y, s, size, color, anchor) {
+  return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + color + '" text-anchor="' + (anchor || 'middle') + '" font-family="monospace">' + s + '</text>';
+}
+
+/* 1. Cat on a windowsill — TELL: two whiskers bend THROUGH the window frame bar. */
+function sceneCat(ai) {
+  var s = bg('#f3e9d2');
+  s += rect(58, 14, 92, 82, '#bcd9ea', '#7a5a34');
+  s += line(104, 14, 104, 96, '#7a5a34', 4);            // vertical frame bar
+  s += line(58, 55, 150, 55, '#7a5a34', 4);
+  if (!ai) s += line(63, 30, 96, 27, '#ffffff', 2);      // crooked light streak (real unevenness)
+  s += rect(48, 96, 112, 9, '#a9805a', '#7a5a34');       // sill
+  // cat sitting on the sill, head at cx 128
+  s += ell(140, 86, 21, 12, '#5a5a66');
+  s += circ(126, 64, 12, '#5a5a66');
+  s += '<polygon points="116,56 119,44 124,54" fill="#5a5a66"/>';
+  s += '<polygon points="128,53 134,43 137,55" fill="#5a5a66"/>';
+  s += path('M158 88 q16 2 12 -14', '#5a5a66', 4);       // tail
+  s += circ(122, 62, 2, '#ffd94d'); s += circ(131, 62, 2, '#ffd94d'); // eyes
+  if (ai) {
+    // two whiskers run long and kink as they cross the frame bar at x=104
+    s += path('M116 66 L106 64 L96 68', '#222', 1.6);
+    s += path('M116 70 L106 71 L95 74', '#222', 1.6);
+    s += line(116, 74, 108, 77, '#222', 1.6);
+  } else {
+    // whiskers stop short of the frame bar
+    s += line(116, 66, 109, 64, '#222', 1.6);
+    s += line(116, 70, 108, 71, '#222', 1.6);
+    s += line(116, 74, 109, 77, '#222', 1.6);
+  }
+  if (!ai) { s += circ(30, 34, 1.6, '#cbb894'); s += circ(36, 120, 1.5, '#cbb894'); }
+  return s;
+}
+
+/* 2. Coffee cup — TELL: sleeve letters melt into dripping shapes. */
+function sceneCoffee(ai) {
+  var s = bg('#efe6da');
+  s += rect(0, 106, 200, 44, '#9a6b43');
+  s += line(0, 106, 200, 106, '#7a5230', 3);
+  s += path('M92 30 q-6 -10 0 -18 M106 30 q6 -10 0 -18', '#b9c4cc', 2.5); // steam
+  s += path('M74 52 L126 52 L118 102 L82 102 Z', '#e8e2d6', '#8a7a5f');   // cup
+  s += path('M126 62 q16 6 0 22', '#8a7a5f', 3);                          // handle
+  s += rect(79, 66, 42, 18, '#c98d4e');                                   // sleeve
+  if (ai) {
+    s += path('M84 71 q3 8 1 14 M93 71 q-2 10 2 16 M102 71 q3 7 0 13 M111 71 q-3 9 1 15 M118 71 q2 6 0 11', '#6b4423', 2.2);
+  } else {
+    s += txt(100, 79, 'CAFE', 11, '#5a3a1a');
+    s += circ(40, 128, 2, '#7a5230'); s += circ(160, 122, 1.5, '#7a5230'); // uneven crumbs
+  }
+  s += ell(100, 106, 30, 4, 'rgba(0,0,0,0.12)');
+  return s;
+}
+
+/* 3. Bicycle — TELL: two spokes of the front wheel join into one. */
+function wheel(cx, aiJoin) {
+  var s = circ(cx, 100, 24, 'none', '#333');
+  s += circ(cx, 100, 3, '#333');
+  var angles = [0, 60, 120, 180, 240, 300];
+  for (var i = 0; i < angles.length; i++) {
+    var a = angles[i] * Math.PI / 180;
+    var x = Math.round(cx + 22 * Math.cos(a)), y = Math.round(100 + 22 * Math.sin(a));
+    if (aiJoin && (i === 0 || i === 1)) continue; // handled below as a joined pair
+    s += line(cx, 100, x, y, '#777', 1.4);
+  }
+  if (aiJoin) {
+    // two rim points feed into ONE shared point, then a single spoke to the hub
+    var mx = cx + 14, my = 100 - 6;
+    s += line(cx + 22, 100, mx, my, '#777', 1.4);
+    s += line(cx + 11, 100 - 19, mx, my, '#777', 1.4);
+    s += line(mx, my, cx, 100, '#777', 1.8);
+  }
+  return s;
+}
+function sceneBicycle(ai) {
+  var s = bg('#e9e4da');
+  s += line(0, 40, 200, 40, '#c9c0ae', 2); s += line(0, 78, 200, 78, '#c9c0ae', 2); // wall courses
+  s += line(0, 126, 200, 126, '#8a7a5f', 3);
+  s += wheel(52, false);
+  s += wheel(150, ai);
+  s += line(52, 100, 92, 66, '#b03a2e', 3);   // frame
+  s += line(92, 66, 150, 100, '#b03a2e', 3);
+  s += line(92, 66, 104, 100, '#b03a2e', 3);
+  s += line(104, 100, 52, 100, '#b03a2e', 3);
+  s += line(86, 62, 100, 62, '#333', 3);      // saddle
+  s += line(144, 62, 158, 62, '#333', 3);     // handlebar
+  s += line(150, 100, 150, 64, '#b03a2e', 3);
+  if (!ai) s += line(30, 118, 44, 117, '#999', 1.5); // crooked crack in the pavement
+  return s;
+}
+
+/* 4. Bowl of oranges — TELL: shadows fall in two different directions. */
+function sceneOranges(ai) {
+  var s = bg('#f6efe0');
+  s += rect(0, 112, 200, 38, '#b08954');
+  function orange(cx, cy, shadowDx) {
+    var o = ell(cx + shadowDx, cy + 16, 13, 4, 'rgba(0,0,0,0.18)');
+    o += circ(cx, cy, 13, '#f08c1e', '#c96a08');
+    o += circ(cx - 4, cy - 4, 3, '#ffb35c');
+    return o;
+  }
+  s += orange(72, 78, 8);
+  s += orange(100, 70, ai ? -8 : 8);   // this shadow flips direction in the AI version
+  s += orange(128, 78, 8);
+  s += orange(164, 100, ai ? -8 : 8);  // and this one
+  s += orange(42, 100, 8);
+  s += path('M52 92 Q100 122 148 92 L140 104 Q100 126 60 104 Z', '#7a9e43', '#5c7a30'); // bowl
+  return s;
+}
+
+/* 5. Dog in a park — TELL: an extra toe pad floats beside one paw. */
+function sceneDog(ai) {
+  var s = bg('#cfe8f5');
+  s += circ(176, 22, 13, '#ffd94d');
+  s += rect(0, 104, 200, 46, '#7fae56');
+  s += rect(18, 52, 7, 54, '#7a5230'); s += circ(22, 42, 20, '#4e7d3a'); s += circ(36, 50, 14, '#4e7d3a');
+  // dog: body, head, ear, tail, legs
+  s += ell(108, 82, 30, 15, '#b07a45');
+  s += circ(140, 66, 13, '#b07a45');
+  s += ell(134, 58, 5, 9, '#8a5a2e');
+  s += circ(145, 64, 2, '#222');
+  s += path('M80 76 q-12 -8 -8 -18', '#b07a45', 4);
+  var paws = [[90, 112], [106, 113], [122, 112], [134, 113]];
+  for (var i = 0; i < 4; i++) {
+    s += line(paws[i][0] - 2, 94, paws[i][0], paws[i][1] - 3, '#b07a45', 5);
+    s += ell(paws[i][0], paws[i][1], 6, 3.4, '#8a5a2e');
+  }
+  if (ai) s += ell(150, 106, 4.5, 3, '#8a5a2e'); // extra toe pad, floating beside the front paw
+  if (!ai) { s += circ(60, 122, 1.8, '#5c7a30'); s += circ(168, 130, 1.5, '#5c7a30'); s += circ(84, 134, 1.6, '#5c7a30'); }
+  return s;
+}
+
+/* 6. Lighthouse — TELL: railing bars stop and restart at different heights. */
+function sceneLighthouse(ai) {
+  var s = bg('#dceef7');
+  s += rect(0, 118, 200, 32, '#3f7f9e');
+  s += path('M0 122 q12 -6 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0', '#ffffff', 2);
+  s += '<polygon points="70,150 92,96 118,96 134,150" fill="#5a5a66"/>'; // rocks/base
+  s += '<polygon points="90,96 94,40 114,40 118,96" fill="#f2ede3"/>';
+  s += '<polygon points="92,74 116,74 117,88 91,88" fill="#d64545"/>';
+  s += rect(88, 32, 32, 9, '#333');                       // lamp room base
+  s += circ(104, 26, 7, '#ffd94d', '#333');
+  s += '<polygon points="92,20 116,20 104,10" fill="#333"/>';
+  // gallery platform + railing
+  s += rect(80, 42, 48, 4, '#333');
+  if (ai) {
+    // bars stop after 3, gap, then restart lower (rail steps down)
+    for (var i = 0; i < 3; i++) s += line(84 + i * 6, 42, 84 + i * 6, 31, '#333', 1.6);
+    s += line(82, 31, 100, 31, '#333', 1.8);
+    for (var j = 0; j < 3; j++) s += line(108 + j * 6, 42, 108 + j * 6, 36, '#333', 1.6);
+    s += line(106, 36, 126, 36, '#333', 1.8);
+  } else {
+    for (var k = 0; k < 7; k++) s += line(84 + k * 6, 42, 84 + k * 6, 31 + (k % 2), '#333', 1.6); // near-even tops
+    s += line(82, 31, 126, 31, '#333', 1.8);
+  }
+  return s;
+}
+
+/* 7. Hands holding a phone — TELL: the lower hand has six fingers. */
+function sceneHands(ai) {
+  var s = bg('#e8ded0');
+  s += rect(78, 26, 46, 88, '#222', null);
+  s += rect(82, 32, 38, 66, '#9fc6dd');
+  s += circ(101, 106, 3.5, '#555');
+  // upper hand: four fingers wrap over the top
+  for (var i = 0; i < 4; i++) {
+    s += path('M' + (84 + i * 9) + ' 14 q3 12 1 20', '#d9a066', 5);
+  }
+  s += ell(70, 40, 10, 16, '#d9a066'); // upper thumb at the side
+  // lower hand: palm below, fingers curl up the sides
+  s += ell(101, 132, 30, 13, '#d9a066');
+  var n = ai ? 6 : 4;
+  for (var f = 0; f < n; f++) {
+    var fx = 76 + f * (ai ? 9 : 13);
+    s += path('M' + fx + ' 128 q-2 -14 2 -24', '#d9a066', 4.5);
+  }
+  if (!ai) s += line(30, 132, 52, 130, '#c4b096', 2); // crooked table edge line
+  return s;
+}
+
+/* 8. Market stall — TELL: price sign numbers are letter-shaped scribbles. */
+function sceneMarket(ai) {
+  var s = bg('#f7ead2');
+  s += rect(14, 30, 6, 92, '#7a5230'); s += rect(180, 30, 6, 92, '#7a5230');
+  for (var i = 0; i < 6; i++) {
+    s += '<polygon points="' + (10 + i * 31) + ',30 ' + (26 + i * 31) + ',30 ' + (18 + i * 31) + ',14" fill="' + (i % 2 ? '#d64545' : '#f2ede3') + '"/>';
+  }
+  s += rect(24, 100, 152, 14, '#9a6b43');               // counter
+  s += rect(34, 84, 30, 16, '#b08954'); s += rect(136, 84, 30, 16, '#b08954'); // crates
+  s += circ(42, 82, 6, '#f08c1e'); s += circ(54, 80, 6, '#e23b2e'); s += circ(146, 82, 6, '#7fae56'); s += circ(157, 80, 6, '#f08c1e');
+  // hanging price sign
+  s += line(100, 34, 100, 48, '#555', 2);
+  s += rect(72, 48, 56, 24, '#fff8ea', '#7a5230');
+  if (ai) {
+    s += path('M80 66 q2 -12 5 -12 q4 0 3 7 q-1 5 -4 5 M94 66 q0 -12 4 -12 q5 1 3 8 M108 66 q2 -11 5 -11 q4 0 2 10 M119 66 q0 -10 3 -11', '#333', 1.8);
+  } else {
+    s += txt(100, 66, '2.50', 14, '#333');
+  }
+  if (!ai) s += circ(52, 132, 1.8, '#a98a5f');
+  return s;
+}
+
+/* 9. Snowy cabin — TELL: smoke rises, then bends sideways; trees stand still. */
+function sceneCabin(ai) {
+  var s = bg('#dfe9f2');
+  s += '<polygon points="-10,110 50,40 110,110" fill="#aebfd0"/>';
+  s += '<polygon points="50,40 38,58 62,58" fill="#ffffff"/>';
+  s += '<polygon points="90,110 150,30 210,110" fill="#9fb4c8"/>';
+  s += '<polygon points="150,30 136,50 164,50" fill="#ffffff"/>';
+  s += rect(0, 110, 200, 40, '#ffffff');
+  s += rect(70, 82, 56, 30, '#8a5a2e');
+  s += '<polygon points="62,84 134,84 98,58" fill="#6e4525"/>';
+  s += rect(112, 62, 9, 14, '#777');                        // chimney
+  s += rect(92, 94, 12, 18, '#5a3a1a');
+  s += rect(76, 88, 9, 9, '#ffd94d');
+  if (ai) {
+    s += path('M116 58 q-4 -10 0 -18 q3 -8 10 -8 L158 32', '#b9c4cc', 4); // rises, then hard sideways bend
+  } else {
+    s += path('M116 58 q-5 -9 0 -17 q5 -8 0 -15 q-4 -6 1 -11', '#b9c4cc', 4); // curls straight up
+  }
+  // pines stand straight — no wind
+  s += '<polygon points="30,112 42,84 54,112" fill="#3f6b4f"/>';
+  s += '<polygon points="150,112 160,88 170,112" fill="#3f6b4f"/>';
+  return s;
+}
+
+/* 10. Pancakes — TELL: the fork handle passes through the plate edge. */
+function scenePancakes(ai) {
+  var s = bg('#f6efe0');
+  s += rect(0, 108, 200, 42, '#b08954');
+  s += ell(100, 106, 62, 14, '#e8e2d6', null);
+  s += ell(100, 104, 62, 13, '#ffffff');
+  s += ell(100, 92, 44, 11, '#e8b04b'); s += ell(100, 81, 40, 10, '#f0bc58'); s += ell(100, 71, 34, 9, '#f5c86e');
+  s += path('M78 66 q22 -8 44 0 q-6 8 -22 8 q-16 0 -22 -8', '#b45f06', null); // syrup
+  s += rect(95, 52, 10, 8, '#ffe9a8', '#d9a441');                            // butter
+  if (ai) {
+    // fork head inside the plate area; its handle crosses straight over the rim
+    s += line(128, 84, 132, 96, '#999', 3);
+    s += line(124, 84, 136, 84, '#999', 3);
+    s += line(131, 92, 168, 118, '#888', 5);
+  } else {
+    // fork rests beside the plate, clear of the rim
+    s += line(172, 78, 174, 92, '#999', 3);
+    s += line(167, 78, 179, 78, '#999', 3);
+    s += line(174, 90, 178, 108, '#888', 5);
+  }
+  return s;
+}
+
+/* 11. Parrot — TELL: one foot grips a branch that is not there. */
+function sceneParrot(ai) {
+  var s = bg('#dff2e2');
+  s += circ(24, 24, 12, '#ffe9a8');
+  if (ai) {
+    s += path('M6 108 L102 92', '#7a5230', 6);   // branch segment 1
+    s += path('M146 84 L196 76', '#7a5230', 6);  // branch segment 2 — gap between
+  } else {
+    s += path('M6 108 L196 76', '#7a5230', 6);   // one continuous branch
+    s += path('M40 100 q10 -8 20 -6', '#7a5230', 3); // crooked twig
+  }
+  // parrot perched around x=118
+  s += path('M122 88 q14 22 6 44', '#2e7fc2', 6);          // tail
+  s += ell(118, 62, 15, 22, '#3fae5a');
+  s += ell(112, 66, 8, 15, '#e23b2e');                       // wing
+  s += circ(120, 36, 11, '#57bd6e');
+  s += '<polygon points="129,33 140,37 129,41" fill="#f08c1e"/>'; // beak
+  s += circ(122, 34, 2, '#222');
+  s += path('M112 82 q-3 6 -7 8', '#f08c1e', 3);             // foot 1 — on the branch in both
+  s += path('M126 82 q1 7 5 9', '#f08c1e', 3);               // foot 2 — in the AI version the branch is missing under it
+  if (!ai) s += circ(170, 120, 1.8, '#8fae7d');
+  return s;
+}
+
+/* 12. Old red bus — TELL: route sign is scribble, not a place name. */
+function sceneBus(ai) {
+  var s = bg('#e9eef2');
+  s += rect(0, 118, 200, 32, '#9aa4ac'); s += line(0, 134, 200, 134, '#f2ede3', 2);
+  s += rect(22, 36, 156, 66, '#c93a30', '#8f271e');
+  s += rect(22, 36, 156, 10, '#a02c24');
+  s += rect(30, 52, 24, 22, '#bcd9ea', '#8f271e'); s += rect(60, 52, 24, 22, '#bcd9ea', '#8f271e');
+  s += rect(116, 52, 24, 22, '#bcd9ea', '#8f271e'); s += rect(146, 52, 24, 22, '#bcd9ea', '#8f271e');
+  s += rect(90, 52, 18, 50, '#a02c24', '#8f271e');           // door
+  s += circ(52, 104, 11, '#333'); s += circ(52, 104, 5, '#bbb');
+  s += circ(148, 104, 11, '#333'); s += circ(148, 104, 5, '#bbb');
+  // route sign above the windshield
+  s += rect(64, 16, 72, 16, '#222');
+  if (ai) {
+    s += path('M70 27 q4 -7 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0', '#ffd94d', 1.8);
+  } else {
+    s += txt(100, 28, 'DOWNTOWN', 9, '#ffd94d');
+  }
+  if (!ai) s += line(30, 126, 58, 125, '#7d868e', 1.5);     // crooked road crack
+  return s;
+}
+
+/* 13. Sunflowers — TELL: two flower centres swirl like fingerprints. */
+function flower(cx, cy, swirl) {
+  var s = line(cx, cy + 14, cx - 2, 138, '#4e7d3a', 3.5);
+  for (var i = 0; i < 8; i++) {
+    var a = i * Math.PI / 4;
+    s += ell(Math.round(cx + 15 * Math.cos(a)), Math.round(cy + 15 * Math.sin(a)), 6, 4, '#f5c81e');
+  }
+  s += circ(cx, cy, 10, '#7a4a12');
+  if (swirl) {
+    s += path('M' + cx + ' ' + cy + ' m-6 0 a6 6 0 1 1 6 6 a4.5 4.5 0 1 0 -4.5 -4.5 a3 3 0 1 1 3 3', '#4a2c08', 1.4);
+  } else {
+    s += circ(cx - 3, cy - 2, 1.4, '#4a2c08'); s += circ(cx + 3, cy + 1, 1.4, '#4a2c08');
+    s += circ(cx, cy + 4, 1.4, '#4a2c08'); s += circ(cx - 5, cy + 3, 1.2, '#4a2c08'); s += circ(cx + 5, cy - 3, 1.2, '#4a2c08');
+  }
+  return s;
+}
+function sceneSunflowers(ai) {
+  var s = bg('#eaf4fb');
+  s += circ(182, 18, 11, '#ffd94d');
+  s += rect(0, 132, 200, 18, '#8a6a42');
+  s += flower(45, 66, ai);
+  s += flower(100, 48, ai);
+  s += flower(155, 70, false);
+  if (!ai) s += circ(70, 140, 1.8, '#6e5230');
+  return s;
+}
+
+/* 14. Kettle — TELL: shadow falls TOWARD the window light. */
+function sceneKettle(ai) {
+  var s = bg('#f3ede0');
+  s += rect(12, 14, 52, 62, '#bcd9ea', '#8a7a5f');           // window
+  s += line(38, 14, 38, 76, '#8a7a5f', 2); s += line(12, 45, 64, 45, '#8a7a5f', 2);
+  s += line(68, 30, 96, 44, '#ffd94d', 2); s += line(68, 52, 96, 60, '#ffd94d', 2); // light rays
+  s += rect(0, 108, 200, 42, '#9a6b43');                    // counter
+  // kettle shadow first (under the kettle)
+  s += ell(ai ? 92 : 148, 110, 24, 5, 'rgba(0,0,0,0.22)');
+  // kettle body around cx 120
+  s += path('M98 108 L104 66 Q120 56 136 66 L142 108 Z', '#c7ccd1', '#7d868e');
+  s += path('M104 66 q16 -12 32 0', '#7d868e', 3);           // handle
+  s += path('M98 84 q-14 -4 -16 -14', '#7d868e', 4);         // spout
+  s += circ(120, 62, 4, '#555');                             // lid knob
+  if (!ai) s += line(160, 126, 182, 125, '#7a5230', 1.5);   // crooked counter scratch
+  return s;
+}
+
+/* 15. Fridge drawing — TELL: two magnets melt into the door. */
+function sceneFridge(ai) {
+  var s = bg('#e6e2da');
+  s += rect(56, 8, 88, 134, '#cfd6da', '#8a949a');
+  s += line(56, 52, 144, 52, '#8a949a', 2);
+  s += line(66, 20, 66, 44, '#8a949a', 3); s += line(66, 62, 66, 96, '#8a949a', 3); // handles
+  // child's drawing, slightly crooked
+  s += '<g transform="rotate(-2 100 84)">' + rect(74, 62, 52, 44, '#ffffff', '#bbb') +
+       '<polygon points="82,92 100,76 118,92" fill="none" stroke="#e23b2e" stroke-width="1.6"/>' +
+       rect(94, 92, 12, 12, 'none', '#2e7fc2') +
+       circ(84, 70, 4, 'none', '#f08c1e') + '</g>';
+  if (ai) {
+    // two magnets melt: blobs with drips running down the door, edges merging into it
+    s += path('M76 58 a6 6 0 1 1 4 10 q1 8 -2 12 q-3 -5 -2 -10 a6 6 0 0 1 0 -12', '#e23b2e', 1.5, '#e23b2e');
+    s += path('M124 58 a6 6 0 1 1 3 11 q2 7 -1 11 q-3 -6 -2 -11 a6 6 0 0 1 0 -11', '#2e7fc2', 1.5, '#2e7fc2');
+    s += circ(100, 58, 5, '#7fae56', '#5c7a30');            // one normal magnet stays round
+  } else {
+    s += circ(78, 60, 5, '#e23b2e', '#a02c24');
+    s += circ(122, 60, 5, '#2e7fc2', '#1f5a8a');
+    s += circ(100, 58, 5, '#7fae56', '#5c7a30');
+  }
+  return s;
+}
+</script>
+</body>
+</html>
