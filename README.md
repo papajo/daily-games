@@ -8,6 +8,7 @@ Live: https://papajo.github.io/daily-games/
 
 | Folder | Game | Play |
 |---|---|---|
+| `river-cross-daily/` | River Cross Daily | https://papajo.github.io/daily-games/river-cross-daily/ |
 | `balance-it-daily/` | Balance It Daily | https://papajo.github.io/daily-games/balance-it-daily/ |
 | `tiny-bridge-daily/` | Tiny Bridge Daily | https://papajo.github.io/daily-games/tiny-bridge-daily/ |
 | `tiny-putt-daily/` | Tiny Putt Daily | https://papajo.github.io/daily-games/tiny-putt-daily/ |

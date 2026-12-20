@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>River Cross Daily</title>
+<style>
+  body { font-family: sans-serif; font-size: 20px; margin: 0; padding: 16px; background: #eef4ee; color: #222; }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 32px; margin: 8px 0; }
+  h2 { font-size: 24px; margin: 16px 0 8px; }
+  p { line-height: 1.4; }
+  .hook { font-size: 22px; font-weight: bold; }
+  .sub { color: #555; }
+  button { font-size: 20px; padding: 12px 18px; margin: 6px 4px; border: 2px solid #222; border-radius: 10px; background: #fff; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .big-btn { display: block; width: 100%; font-size: 24px; padding: 16px; background: #ffd23f; }
+  .ad-placeholder { border: 2px dashed #999; color: #666; text-align: center; padding: 14px; margin: 18px 0; border-radius: 10px; }
+  .banks { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .bank { flex: 1; background: #dcebd8; border: 2px solid #4a7c59; border-radius: 12px; padding: 10px; min-height: 150px; }
+  .bank h3 { margin: 4px 0; font-size: 20px; }
+  .boat-mark { color: #1d5fa8; font-weight: bold; min-height: 24px; margin: 2px 0; }
+  .river-col { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .boat { background: #cfe6f7; border: 2px solid #1d5fa8; border-radius: 12px; padding: 10px; }
+  .boat h3 { margin: 4px 0; font-size: 20px; }
+  .ferryman-line { font-weight: bold; margin: 4px 0; }
+  .boat-note, .bank-empty { color: #555; font-size: 17px; }
+  .passenger { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; padding: 8px 10px; }
+  .shape { width: 34px; height: 34px; display: inline-block; border: 2px solid #222; }
+  .shape-circle { border-radius: 50%; }
+  .shape-square { border-radius: 6px; }
+  .shape-triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); border: none; }
+  .passenger-name { font-size: 16px; }
+  #trips-line { font-weight: bold; }
+  #result-line { min-height: 28px; font-weight: bold; }
+  #share-card { background: #fff; border: 2px solid #222; border-radius: 12px; padding: 14px 16px; margin: 14px 0; }
+  #month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day-cell { border: 1px solid #999; border-radius: 8px; padding: 8px 4px; text-align: center; background: #fff; font-size: 16px; }
+  .day-cell.crossed { background: #bfe3bf; }
+  .day-cell.practice-only { background: #ffe9a8; }
+  details { margin: 14px 0; }
+  summary { font-size: 20px; font-weight: bold; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- Home screen -->
+  <section id="home-screen">
+    <h1>River Cross Daily</h1>
+    <p class="hook">Get everyone across the river without leaving the wrong pair alone.</p>
+    <p class="sub" id="today-label">Today's river</p>
+    <p class="sub" id="already-note"></p>
+    <button class="big-btn" id="play-today-btn">Play today's river</button>
+
+    <h2>Practice rivers</h2>
+    <button id="practice-3-btn">Practice — 3 passengers</button>
+    <button id="practice-4-btn">Practice — 4 passengers</button>
+    <button id="practice-5-btn">Practice — 5 passengers</button>
+
+    <p><button id="month-btn">Month view</button></p>
+
+    <details>
+      <summary>How to play</summary>
+      <p>Hook (3 seconds): Get everyone across the river without leaving the wrong pair alone.</p>
+      <p>Share text: I crossed today's river in 9 trips with nobody eaten — can you do it in fewer? Play River Cross Daily.</p>
+      <p>The Itch: worry at the moment the boat pulls away and you realise who you just left together.</p>
+      <p>Core action: tap a passenger to load the boat, then tap Sail in 2 taps.</p>
+      <p>Next step: the big button is Share your crossing card and see tomorrow's river.</p>
+      <p>The boat carries the ferryman plus one passenger at a time, and it never sails without the ferryman. Some pairs cannot be left alone on a bank without the ferryman — each day's pairs are listed at the top of the river screen. If a sailing would leave an unsafe pair alone, it is stopped before it happens and a line names the pair. Nobody is eaten, there are no lives and no timer. You get 2 free hints a day; a hint names the next passenger to carry. Every day's river is generated in code and proven solvable before it is shown, so no day can be impossible.</p>
+    </details>
+
+    <div class="ad-placeholder">Ad placeholder — Google AdMob at store stage</div>
+    <button id="remove-ads-btn" disabled>Remove ads — $4.99, coming later</button>
+  </section>
+
+  <!-- River screen -->
+  <section id="river-screen" style="display:none">
+    <h1 id="river-title">Today's river</h1>
+    <h2>Watch out</h2>
+    <ul id="rules-list"></ul>
+
+    <div class="banks">
+      <div class="bank">
+        <h3>Near bank</h3>
+        <p class="boat-mark" id="left-boat-mark"></p>
+        <div id="left-bank"></div>
+      </div>
+      <div class="river-col">
+        <div class="boat" id="boat-box">
+          <h3>Boat</h3>
+        </div>
+      </div>
+      <div class="bank">
+        <h3>Far bank</h3>
+        <p class="boat-mark" id="right-boat-mark"></p>
+        <div id="right-bank"></div>
+      </div>
+    </div>
+
+    <p id="trips-line">Trips so far: 0</p>
+    <p id="result-line"></p>
+    <button class="big-btn" id="sail-btn">Sail</button>
+    <p>
+      <button id="hint-btn">Hint (2 left)</button>
+      <button id="river-back-btn">Back to home</button>
+    </p>
+
+    <div id="share-card" style="display:none">
+      <h2>You crossed the river!</h2>
+      <p id="share-text"></p>
+      <button id="copy-share-btn">Copy share text</button>
+      <button id="share-home-btn">Back to home</button>
+    </div>
+  </section>
+
+  <!-- Month screen -->
+  <section id="month-screen" style="display:none">
+    <h1 id="month-title">Your month</h1>
+    <p class="sub">✓ = crossed the daily river · P = practice win only</p>
+    <div id="month-grid"></div>
+    <p><button id="month-back-btn">Back to home</button></p>
+  </section>
+
+</main>
+<script src="game.js"></script>
+</body>
+</html>
