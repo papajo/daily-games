@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domino Chain Daily</title>
+<style>
+  body { font-family: sans-serif; font-size: 20px; margin: 0; padding: 16px; background: #f4f1ea; color: #222; }
+  main { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 32px; margin: 8px 0; }
+  h2 { font-size: 26px; margin: 14px 0 8px; }
+  h3 { font-size: 22px; margin: 14px 0 6px; }
+  p { line-height: 1.4; }
+  button { font-size: 20px; padding: 12px 18px; margin: 6px 6px 6px 0; border: 2px solid #222; border-radius: 10px; background: #fff; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .big-btn { background: #ffd54d; font-size: 22px; font-weight: bold; width: 100%; }
+  .hook { font-size: 22px; font-weight: bold; }
+  .ad-placeholder { border: 2px dashed #888; color: #555; text-align: center; padding: 14px; margin: 16px 0; border-radius: 10px; background: #eee; }
+  .help { background: #fff; border: 2px solid #ccc; border-radius: 10px; padding: 6px 16px; margin-top: 18px; }
+  /* Tiles */
+  .tile { position: relative; display: inline-flex; background: #fff; border: 3px solid #222; border-radius: 10px; margin: 4px; padding: 4px; vertical-align: top; }
+  .tile .half { width: 44px; padding: 2px; text-align: center; }
+  .tile .divider { width: 3px; background: #222; margin: 2px 1px; }
+  .pips { display: grid; grid-template-columns: repeat(3, 12px); grid-template-rows: repeat(3, 12px); justify-content: center; }
+  .pip-cell { width: 10px; height: 10px; border-radius: 50%; margin: 1px; }
+  .pip-on { background: #222; }
+  .mark { font-size: 15px; font-weight: bold; margin-top: 2px; }
+  .tile.selected { outline: 5px solid #1565c0; }
+  .tile.chain-end { box-shadow: 0 0 0 4px #ffd54d, 0 0 14px 4px #ffd54d; cursor: pointer; }
+  .tile .turned { position: absolute; top: -10px; right: -6px; background: #1565c0; color: #fff; font-size: 12px; padding: 1px 6px; border-radius: 8px; }
+  .tile.small .half { width: 30px; }
+  .tile.small .pips { grid-template-columns: repeat(3, 8px); grid-template-rows: repeat(3, 8px); }
+  .tile.small .pip-cell { width: 7px; height: 7px; }
+  .tile.small .mark { font-size: 12px; }
+  #chain-row, #tray-row, #share-chain { background: #e8e2d2; border: 2px solid #bbb; border-radius: 10px; padding: 10px; min-height: 60px; }
+  #result-line { min-height: 28px; font-weight: bold; }
+  .end-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .end-buttons button { flex: 1; background: #fff8e1; font-weight: bold; }
+  /* Month view */
+  #month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day { background: #fff; border: 2px solid #ccc; border-radius: 8px; min-height: 54px; padding: 4px; }
+  .day.blank { background: transparent; border: none; }
+  .day.chained { border-color: #2e7d32; background: #e8f5e9; }
+  .day.practice { border-color: #c9a100; background: #fffde7; }
+  .day-num { font-weight: bold; }
+  .day-mark { font-size: 13px; color: #444; }
+  #share-card { background: #fff; border: 3px solid #2e7d32; border-radius: 12px; padding: 14px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Domino Chain Daily</h1>
+
+  <!-- Home screen -->
+  <section id="screen-home">
+    <p class="hook">Use every domino to build one perfect chain — touching ends must match.</p>
+    <button id="btn-play-daily" class="big-btn">Play today's chain</button>
+    <h3>Practice chains</h3>
+    <p>
+      <button class="practice-btn" data-size="7">Practice — 7 tiles</button>
+      <button class="practice-btn" data-size="10">Practice — 10 tiles</button>
+      <button class="practice-btn" data-size="13">Practice — 13 tiles</button>
+    </p>
+    <p><button id="btn-month">Month view</button></p>
+    <div class="ad-placeholder">Ad placeholder — Google AdMob at store stage</div>
+    <p><button id="btn-remove-ads" disabled>Remove ads — $4.99, coming later</button></p>
+    <div class="help">
+      <h2>How to play</h2>
+      <p>Hook (3 seconds): Use every domino to build one perfect chain — touching ends must match.</p>
+      <p>Share text: I used all 10 dominoes in today's chain with no tile left over — can you finish yours? Play Domino Chain Daily.</p>
+      <p>The Itch: restlessness at the moment one tile is left in the tray and nothing seems to fit.</p>
+      <p>Core action: tap a domino, then tap the glowing chain end it fits in 2 taps.</p>
+      <p>Next step: the big button is Share your chain card and see tomorrow's chain.</p>
+      <p>One chain a day. The starter tile is already placed. Tap a tile in the tray, then tap the left or right chain end — the tile turns itself around if that is the way it fits. Touching ends must match. If a tile does not fit the end you tapped, nothing moves and a line tells you the number that end needs. Tap the most recently placed end tile, or the Undo button, to take a tile back into the tray. The starter tile cannot be undone. You get 2 free hints a day; a hint names a tile that fits an end now and keeps the chain finishable. Place every tile in the tray to finish the chain. No timer, no opponent, no lives.</p>
+    </div>
+  </section>
+
+  <!-- Chain screen -->
+  <section id="screen-game" style="display:none">
+    <h2 id="game-title">Today's chain</h2>
+    <h3>The chain</h3>
+    <div id="chain-row"></div>
+    <div class="end-buttons">
+      <button id="btn-end-left">Left end</button>
+      <button id="btn-end-right">Right end</button>
+    </div>
+    <p id="result-line"></p>
+    <h3>Your tray</h3>
+    <div id="tray-row"></div>
+    <p>
+      <button id="btn-hint">Hint — <span id="hint-count">2</span> left</button>
+      <button id="btn-undo">Undo last tile</button>
+      <button id="btn-quit">Back to home</button>
+    </p>
+    <div id="win-area" style="display:none">
+      <p id="win-line" class="hook"></p>
+      <button id="btn-share" class="big-btn">Share your chain card and see tomorrow's chain</button>
+      <div id="share-card" style="display:none">
+        <h3>Your finished chain</h3>
+        <div id="share-chain"></div>
+        <p id="share-count"></p>
+        <p id="share-text"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Month view -->
+  <section id="screen-month" style="display:none">
+    <h2 id="month-title">Month</h2>
+    <p>
+      <button id="btn-month-prev">Previous month</button>
+      <button id="btn-month-next">Next month</button>
+      <button id="btn-month-home">Back to home</button>
+    </p>
+    <div id="month-grid"></div>
+    <p>Days marked "chained" are finished daily chains. Days marked "practice" are practice-only days — honest history only.</p>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
