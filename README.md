@@ -8,6 +8,7 @@ Live: https://papajo.github.io/daily-games/
 
 | Folder | Game | Play |
 |---|---|---|
+| `ring-stack-daily/` | Ring Stack Daily | https://papajo.github.io/daily-games/ring-stack-daily/ |
 | `domino-chain-daily/` | Domino Chain Daily | https://papajo.github.io/daily-games/domino-chain-daily/ |
 | `river-cross-daily/` | River Cross Daily | https://papajo.github.io/daily-games/river-cross-daily/ |
 | `balance-it-daily/` | Balance It Daily | https://papajo.github.io/daily-games/balance-it-daily/ |
