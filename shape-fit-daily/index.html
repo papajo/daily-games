@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shape Fit Daily</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #faf6ef; color: #222; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 0 0 8px; }
+  p { line-height: 1.45; }
+  button { font: inherit; cursor: pointer; border: 1px solid #999; background: #fff; border-radius: 8px; padding: 10px 14px; }
+  button.big { display: block; width: 100%; font-size: 1.1rem; padding: 14px; margin: 12px 0; background: #2f7d4f; color: #fff; border-color: #2f7d4f; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .ad-box { border: 1px dashed #999; background: #fff; color: #666; text-align: center; padding: 14px; margin: 14px 0; border-radius: 8px; }
+  .help { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; margin-top: 16px; }
+  #board { width: 100%; height: auto; background: #fff; border: 1px solid #ddd; border-radius: 8px; }
+  #board .slot { cursor: pointer; }
+  #tray { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .piece { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px; }
+  .piece.selected { outline: 3px solid #2f7d4f; }
+  #share-card { background: #fff; border: 2px solid #2f7d4f; border-radius: 8px; padding: 12px 14px; margin-top: 12px; }
+  #month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day { border: 1px solid #ddd; border-radius: 6px; background: #fff; min-height: 44px; padding: 4px; font-size: 0.8rem; }
+  .day.done { background: #dff0e4; border-color: #2f7d4f; }
+  .day span { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <section id="home-screen">
+    <h1>Shape Fit Daily</h1>
+    <p>One picture a day — fit 5 shapes into today's outline and watch it come alive in colour.</p>
+    <button type="button" id="play-daily" class="big">Play Today's Picture</button>
+    <p>Practice:</p>
+    <div class="row">
+      <button type="button" class="practice-btn" data-size="3">Practice — 3 pieces</button>
+      <button type="button" class="practice-btn" data-size="5">Practice — 5 pieces</button>
+      <button type="button" class="practice-btn" data-size="7">Practice — 7 pieces</button>
+    </div>
+    <div class="row">
+      <button type="button" id="month-btn">Month view</button>
+    </div>
+    <div class="ad-box">Ad placeholder — Google AdMob at store stage</div>
+    <div class="row">
+      <button type="button" id="remove-ads-btn">Remove ads — $4.99, coming later</button>
+    </div>
+    <p id="home-result"></p>
+    <div class="help">
+      <h2>How to play</h2>
+      <p>One picture a day — fit 5 shapes into today's outline and watch it come alive in colour.</p>
+      <p>Tap a piece in the tray, then tap its slot to place it in 2 taps.</p>
+      <p>A piece only fits its own slot. If it does not fit, you will see: That piece does not fit this slot.</p>
+      <p>Tap a placed piece to send it back to the tray.</p>
+      <p>You get 2 free hints each day. A hint names one unplaced piece and its slot.</p>
+      <p>When the last slot fills, the picture fills with colour and the day ends. Then you can share: I finished today's picture in Shape Fit Daily.</p>
+      <p>No timer, no lives, no fail state. Finished days are saved on this device only.</p>
+    </div>
+  </section>
+
+  <section id="game-screen" style="display:none">
+    <h2 id="game-title">Today's picture</h2>
+    <p id="placed-line">Pieces placed: 0</p>
+    <p id="hints-line">Hints left: 2</p>
+    <svg id="board" viewBox="0 0 10 10" role="img" aria-label="Picture outline with slots"></svg>
+    <div id="tray"></div>
+    <p id="result-line"></p>
+    <div class="row">
+      <button type="button" id="hint-btn">Hint</button>
+      <button type="button" id="restart-btn">Restart</button>
+      <button type="button" id="game-home">Home</button>
+    </div>
+    <div id="share-card" style="display:none">
+      <p id="share-text">I finished today's picture in Shape Fit Daily.</p>
+      <button type="button" id="share-btn">Copy share text</button>
+    </div>
+  </section>
+
+  <section id="month-screen" style="display:none">
+    <h2 id="month-title">Month</h2>
+    <div id="month-grid"></div>
+    <div class="row">
+      <button type="button" id="month-back">Back</button>
+    </div>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
