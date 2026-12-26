@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide Out Daily</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; background: #faf7f2; color: #222; }
+  main { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 0 0 8px; }
+  p { line-height: 1.45; }
+  button { font: inherit; cursor: pointer; border: 2px solid #222; background: #fff; border-radius: 10px; padding: 10px 14px; }
+  button.big { display: block; width: 100%; font-size: 1.15rem; font-weight: 700; background: #ffd23f; margin: 12px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .row button { flex: 1; }
+  .ad-box { border: 2px dashed #999; color: #666; text-align: center; padding: 14px; border-radius: 10px; margin: 14px 0; font-size: 0.9rem; }
+  .help { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 14px; margin-top: 14px; font-size: 0.95rem; }
+  #board-wrap { position: relative; padding: 0 34px 0 0; }
+  #board { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #e8e0d0; border: 3px solid #222; border-radius: 8px; }
+  #board::before, #board::after { content: ""; position: absolute; inset: 0; background:
+      repeating-linear-gradient(to right, transparent 0, transparent calc(100%/6 - 1px), #cbbfa5 calc(100%/6 - 1px), #cbbfa5 calc(100%/6)),
+      repeating-linear-gradient(to bottom, transparent 0, transparent calc(100%/6 - 1px), #cbbfa5 calc(100%/6 - 1px), #cbbfa5 calc(100%/6)); pointer-events: none; }
+  #blocks-layer { position: absolute; inset: 0; }
+  #exit-gap { position: absolute; right: 2px; top: calc(100%/6 * 2); height: calc(100%/6); display: flex; align-items: center; font-size: 0.75rem; font-weight: 700; color: #d7263d; writing-mode: vertical-rl; }
+  .block { position: absolute; border: 2px solid rgba(0,0,0,0.55); border-radius: 8px; color: #fff; font-weight: 800; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; padding: 0; z-index: 2; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  .block.selected { outline: 4px solid #ffd23f; outline-offset: 1px; z-index: 3; }
+  .arrow { position: absolute; z-index: 4; border-radius: 50%; background: #ffd23f; border: 2px solid #222; font-size: 1.1rem; padding: 0; display: none; align-items: center; justify-content: center; box-shadow: 0 0 10px 3px rgba(255,210,63,0.9); }
+  .stat { font-size: 1.05rem; margin: 4px 0; }
+  #message-line { min-height: 1.5em; font-weight: 600; }
+  #share-card { display: none; background: #fff; border: 2px solid #2e7d32; border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+  #month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day { border: 1px solid #ccc; border-radius: 8px; padding: 8px 2px; text-align: center; background: #fff; font-size: 0.9rem; }
+  .day.done { background: #d9f2d9; border-color: #2e7d32; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <!-- Home screen -->
+  <section id="home-screen">
+    <h1>Slide Out Daily</h1>
+    <p><strong>Free the red block from today's jam in the fewest slides you can.</strong></p>
+    <button id="play-daily" class="big">Play Today's Jam</button>
+    <p>Practice jams:</p>
+    <div class="row">
+      <button class="practice-btn" data-size="easy">Easy</button>
+      <button class="practice-btn" data-size="daily">Daily Size</button>
+      <button class="practice-btn" data-size="hard">Hard</button>
+    </div>
+    <div class="row">
+      <button id="month-btn">Month view</button>
+      <button id="remove-ads-btn">Remove ads — $4.99, coming later</button>
+    </div>
+    <p id="home-message"></p>
+    <div class="ad-box">Advertisement placeholder — Google AdMob at store stage. Home screen only, never inside a puzzle.</div>
+    <div class="help">
+      <h2>How to play</h2>
+      <p>One sliding-block puzzle a day, the same for everyone worldwide. The red block is trapped behind other blocks on a 6 by 6 board. There is one exit gap on the right edge, in the red block's row.</p>
+      <p>Tap a block to pick it, then tap one of its two glowing end arrows to slide it. A block slides only along its own length and only into empty squares. One slide can cover one or more squares — keep tapping the same arrow and it still counts as one slide.</p>
+      <p>If the way is blocked, nothing moves: "That way is blocked."</p>
+      <p>The proven best — the fewest slides any player could need — is found by a search before the jam is shown, and printed up front. A solution always exists.</p>
+      <p>You get 2 free hints a day. A hint names the next slide on a shortest path from where you stand now. Undo is free for every slide, and restart returns the board to the starting layout.</p>
+      <p>Slide the red block out of the exit to finish the day. No timer, no lives, no fail state, no random rewards, no streak loss.</p>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game-screen" style="display:none">
+    <h2 id="game-title">Today's jam</h2>
+    <p class="stat" id="best-line">Proven best: </p>
+    <p class="stat" id="slides-line">Your slides: 0</p>
+    <p class="stat" id="hints-line">Hints left: 2</p>
+    <div id="board-wrap">
+      <div id="board">
+        <div id="blocks-layer"></div>
+        <button type="button" id="arrow-neg" class="arrow" aria-label="Slide the picked block one square toward its first end"></button>
+        <button type="button" id="arrow-pos" class="arrow" aria-label="Slide the picked block one square toward its second end"></button>
+      </div>
+      <div id="exit-gap">EXIT ▶</div>
+    </div>
+    <p id="message-line"></p>
+    <div class="row">
+      <button id="hint-btn">Hint</button>
+      <button id="undo-btn">Undo</button>
+      <button id="restart-btn">Restart</button>
+      <button id="home-btn">Home</button>
+    </div>
+    <div id="share-card">
+      <p id="share-text"></p>
+      <button id="share-btn">Copy share text</button>
+      <p id="share-note"></p>
+    </div>
+  </section>
+
+  <!-- Month screen -->
+  <section id="month-screen" style="display:none">
+    <h2 id="month-title">Month</h2>
+    <div id="month-grid"></div>
+    <div class="row">
+      <button id="month-back">Back</button>
+    </div>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
