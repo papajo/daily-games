@@ -8,6 +8,7 @@ Live: https://papajo.github.io/daily-games/
 
 | Folder | Game | Play |
 |---|---|---|
+| `pixel-clue-daily/` | Pixel Clue Daily | https://papajo.github.io/daily-games/pixel-clue-daily/ |
 | `slide-out-daily/` | Slide Out Daily | https://papajo.github.io/daily-games/slide-out-daily/ |
 | `shape-fit-daily/` | Shape Fit Daily | https://papajo.github.io/daily-games/shape-fit-daily/ |
 | `pipe-connect-daily/` | Pipe Connect Daily | https://papajo.github.io/daily-games/pipe-connect-daily/ |

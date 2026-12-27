@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Clue Daily</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #faf7f0; color: #222; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 8px 0; }
+  h2 { font-size: 22px; margin: 8px 0; }
+  button { font-size: 18px; padding: 12px 18px; margin: 6px 4px; border-radius: 10px; border: 2px solid #555; background: #fff; cursor: pointer; }
+  button.big { display: block; width: 100%; font-size: 22px; padding: 16px; background: #2e6fd4; color: #fff; border-color: #2e6fd4; }
+  .hook { font-size: 20px; margin: 10px 0 16px; }
+  .ad-box { border: 2px dashed #999; color: #666; text-align: center; padding: 18px; margin: 18px 0; border-radius: 10px; }
+  .help { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 12px 16px; margin: 16px 0; line-height: 1.5; }
+  #grid { display: grid; gap: 3px; margin: 14px 0; align-items: stretch; }
+  .clue { font-weight: bold; font-size: 16px; display: flex; align-items: center; justify-content: center; color: #444; padding: 2px; text-align: center; }
+  .col-clue { align-items: flex-end; white-space: pre-line; line-height: 1.25; }
+  .row-clue { justify-content: flex-end; padding-right: 6px; }
+  .cell { width: 44px; height: 44px; padding: 0; margin: 0; border: 2px solid #888; border-radius: 6px; background: #fff; font-size: 22px; line-height: 1; }
+  .cell.filled { background: #333; }
+  .cell.marked { background: #eee; color: #999; }
+  .cell:disabled { opacity: 1; cursor: default; }
+  #result-line { font-size: 20px; min-height: 28px; margin: 10px 0; }
+  #hints-line { font-size: 18px; }
+  #share-card { display: none; background: #fff; border: 2px solid #2e6fd4; border-radius: 12px; padding: 16px; margin: 16px 0; text-align: center; }
+  #share-text { font-size: 18px; margin-top: 10px; }
+  .month-item { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+  .note { color: #666; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <!-- Home screen -->
+  <section id="home-screen">
+    <h1>Pixel Clue Daily</h1>
+    <p class="hook" id="hook-line"></p>
+    <button class="big" id="play-daily">Play Today's Picture</button>
+    <h2>Practice</h2>
+    <button class="practice-btn" data-size="5">Practice — 5 by 5</button>
+    <button class="practice-btn" data-size="7">Practice — 7 by 7</button>
+    <button class="practice-btn" data-size="9">Practice — 9 by 9</button>
+    <div>
+      <button id="month-btn">Month view</button>
+    </div>
+    <div class="help" id="help-lines"></div>
+    <div class="help">
+      <div><strong>How to play:</strong> The numbers on each row and column say how many filled squares run together in that line. Tap a square to fill it. Tap a filled square to mark it known-empty. Tap a marked square to clear it. Fill every filled square of the hidden picture — and no wrong ones — and the picture appears in colour. There is no timer and no punishment for a wrong fill; clear it and carry on.</div>
+    </div>
+    <div class="ad-box">Ad placeholder — Google AdMob at store stage</div>
+    <button id="remove-ads-btn">Remove ads — $4.99, coming later</button>
+    <p class="note" id="remove-ads-note"></p>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game-screen" style="display:none">
+    <h2 id="game-title">Today's picture</h2>
+    <div id="hints-line">Hints left: 2</div>
+    <div id="grid"></div>
+    <div id="result-line"></div>
+    <button id="hint-btn">Hint</button>
+    <button id="restart-btn">Restart</button>
+    <button id="game-home">Home</button>
+    <div id="share-card">
+      <div id="share-pic"></div>
+      <div id="share-text"></div>
+    </div>
+  </section>
+
+  <!-- Month view -->
+  <section id="month-screen" style="display:none">
+    <h2 id="month-title">Finished pictures</h2>
+    <div id="month-list"></div>
+    <button id="month-back">Back</button>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
