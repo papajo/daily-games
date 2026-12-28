@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Steps Daily</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #fdf8ef; color: #263238; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 2rem; margin: 8px 0 4px; }
+  h2 { font-size: 1.4rem; margin: 8px 0; }
+  .hook { font-size: 1.15rem; font-weight: 600; }
+  .muted { color: #607d8b; }
+  button { font: inherit; cursor: pointer; border: 2px solid #37474f; background: #fff; border-radius: 12px; padding: 12px 18px; margin: 6px 6px 6px 0; }
+  button.big { background: #2e7d32; border-color: #2e7d32; color: #fff; font-size: 1.15rem; font-weight: 700; width: 100%; padding: 16px; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  .ad-box { border: 2px dashed #90a4ae; border-radius: 12px; padding: 14px; text-align: center; color: #607d8b; margin: 18px 0; }
+  .versus { display: flex; align-items: center; gap: 14px; font-size: 1.6rem; font-weight: 800; margin: 10px 0; }
+  .versus .arrow { font-size: 1.2rem; color: #607d8b; }
+  .end-label { font-size: 0.85rem; font-weight: 600; color: #607d8b; text-transform: uppercase; letter-spacing: 0.05em; }
+  .ladder-word { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.25em; padding: 8px 14px; margin: 6px 0; background: #eceff1; border-radius: 10px; }
+  .ladder-word.current { background: #c8e6c9; outline: 3px solid #2e7d32; }
+  .choice-btn { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.2em; padding: 14px 20px; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; font-weight: 600; margin: 8px 0; }
+  #result-line { min-height: 1.5em; font-weight: 600; margin: 10px 0; }
+  #share-card { display: none; border: 3px solid #2e7d32; border-radius: 14px; padding: 16px; background: #e8f5e9; margin: 16px 0; }
+  #share-text { font-size: 1.1rem; font-weight: 700; }
+  section.screen { margin-top: 8px; }
+  ul { line-height: 1.7; }
+  .help { border-top: 2px solid #eceff1; margin-top: 26px; padding-top: 10px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <!-- HOME -->
+  <section id="home-screen" class="screen">
+    <h1>Word Steps Daily</h1>
+    <p class="hook" id="hook-line">Turn COLD into WARM, one letter at a time, in the fewest steps.</p>
+    <p class="muted" id="today-line">Today: </p>
+    <button id="play-daily" class="big">Play Today's Ladder</button>
+    <h2>Practice</h2>
+    <p>
+      <button class="practice-btn" data-length="3">3-letter words</button>
+      <button class="practice-btn" data-length="4">4-letter words</button>
+      <button class="practice-btn" data-length="5">5-letter words</button>
+    </p>
+    <p><button id="month-btn">Month view</button></p>
+    <div class="ad-box">Ad placeholder — Google AdMob at store stage</div>
+    <p><button id="remove-ads-btn" disabled>Remove ads — $4.99, coming later</button></p>
+    <div class="help">
+      <h2>How to play</h2>
+      <p>Hook (3 seconds): Turn COLD into WARM, one letter at a time, in the fewest steps.</p>
+      <p>Share text: I turned COLD into WARM in 4 steps in Word Steps Daily — proven best is 4. Can you match it?</p>
+      <p>The Itch: stuck feeling at the moment a start word and an end word look impossible to connect.</p>
+      <p>Core action: tap the next word in 1 tap.</p>
+      <p>Next step: the big button is Play a Practice Ladder.</p>
+      <p>You get a start word and an end word. Tap one of the 3 choice words: a right choice is a real word that changes exactly one letter, and it moves onto the ladder. A wrong choice changes nothing and says why in plain words. The shortest path is proven in code before the puzzle is shown, and its step count is printed up front as the proven best. You have 2 free hints, and restart is always free. No timer, no lives, no fail state.</p>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game-screen" class="screen" style="display:none">
+    <h2 id="game-title">Today's Ladder</h2>
+    <div class="versus">
+      <span><span class="end-label">Start</span><br><span id="start-word"></span></span>
+      <span class="arrow">→</span>
+      <span><span class="end-label">End</span><br><span id="end-word"></span></span>
+    </div>
+    <div class="stats">
+      <span id="best-line"></span>
+      <span id="steps-line"></span>
+      <span id="hints-line"></span>
+    </div>
+    <div id="ladder-view"></div>
+    <h2>Pick the next word</h2>
+    <div id="choices"></div>
+    <p id="result-line"></p>
+    <p>
+      <button id="hint-btn">Hint</button>
+      <button id="restart-btn">Restart</button>
+      <button id="game-home">Home</button>
+    </p>
+    <div id="share-card">
+      <p id="share-text"></p>
+      <button id="play-practice-big" class="big">Play a Practice Ladder</button>
+    </div>
+  </section>
+
+  <!-- MONTH -->
+  <section id="month-screen" class="screen" style="display:none">
+    <h2 id="month-title">Finished ladders</h2>
+    <ul id="month-list"></ul>
+    <p><button id="month-back">Back</button></p>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
