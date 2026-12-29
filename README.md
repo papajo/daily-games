@@ -8,6 +8,7 @@ Live: https://papajo.github.io/daily-games/
 
 | Folder | Game | Play |
 |---|---|---|
+| `knight-hop-daily/` | Knight Hop Daily | https://papajo.github.io/daily-games/knight-hop-daily/ |
 | `word-steps-daily/` | Word Steps Daily | https://papajo.github.io/daily-games/word-steps-daily/ |
 | `pixel-clue-daily/` | Pixel Clue Daily | https://papajo.github.io/daily-games/pixel-clue-daily/ |
 | `slide-out-daily/` | Slide Out Daily | https://papajo.github.io/daily-games/slide-out-daily/ |
