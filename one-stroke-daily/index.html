@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Stroke Daily</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #fdf8ef; color: #2b2118; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 28px; margin: 8px 0; }
+  h2 { font-size: 22px; }
+  p, button { font-size: 18px; }
+  .hook { font-size: 20px; font-weight: 600; }
+  button { display: block; width: 100%; margin: 10px 0; padding: 14px; border: 2px solid #8a5a2b; border-radius: 10px; background: #fff; color: #2b2118; cursor: pointer; }
+  button.big { background: #b3641e; color: #fff; font-weight: 700; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  .ad-box { border: 2px dashed #999; border-radius: 10px; padding: 14px; text-align: center; color: #666; margin: 14px 0; }
+  .board { width: 100%; height: auto; background: #fffdf8; border: 2px solid #d8c9ae; border-radius: 10px; }
+  .board.small { max-width: 260px; }
+  .edge { stroke: #b9a888; stroke-width: 5; }
+  .edge.drawn { stroke: #b3641e; }
+  .dot { fill: #fff; stroke: #8a5a2b; stroke-width: 3; cursor: pointer; }
+  .dot.glow { fill: #ffe1a8; stroke: #b3641e; }
+  .dot.current { fill: #b3641e; }
+  .dot-label { font-size: 15px; text-anchor: middle; fill: #6b543a; }
+  .stats { display: flex; gap: 16px; flex-wrap: wrap; font-size: 18px; }
+  #result-line { min-height: 24px; font-weight: 600; }
+  #share-card { border: 2px solid #b3641e; border-radius: 10px; padding: 12px; background: #fff; }
+  .month-item { margin-bottom: 18px; }
+  .help { border-top: 2px solid #d8c9ae; margin-top: 22px; padding-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="screen-home">
+    <h1>One Stroke Daily</h1>
+    <p class="hook">Trace every line in today's picture in one stroke.</p>
+    <button id="btn-play-today" class="big">Play Today's Picture</button>
+    <h2>Practice</h2>
+    <button id="btn-practice-small">Practice — Small</button>
+    <button id="btn-practice-medium">Practice — Medium</button>
+    <button id="btn-practice-large">Practice — Large</button>
+    <button id="btn-month">Month View</button>
+    <div class="ad-box">Ad placeholder — Google AdMob at store stage</div>
+    <button id="btn-remove-ads" disabled>Remove ads — $4.99, coming later</button>
+    <div class="help">
+      <h2>How to play</h2>
+      <p>Hook (3 seconds): Trace every line in today's picture in one stroke — never lift, never retrace.</p>
+      <p>Share text: I traced today's picture in one stroke in One Stroke Daily — every line once, no lifting. Can you do it?</p>
+      <p>The Itch: that stuck feeling at the moment you are halfway through a drawing and one line is stranded on the far side.</p>
+      <p>Core action: tap the next dot in 1 tap.</p>
+      <p>Next step: the big button is Play a Practice Picture.</p>
+      <p>Tap a dot to start. Then tap a glowing dot to draw the line to it. Draw every line exactly once — never lift, never retrace. A tap on a dot with no unused line changes nothing and says why. You get 2 free hints a day, a free Undo, and a free Restart. No timer, no lives, no fail state.</p>
+    </div>
+  </section>
+
+  <section id="screen-game" style="display:none">
+    <h2 id="game-title">Today's picture</h2>
+    <svg id="board" class="board" viewBox="0 0 500 400" aria-label="Picture board"></svg>
+    <p class="stats">
+      <span>Lines drawn: <b id="stat-drawn">0</b></span>
+      <span>Lines left: <b id="stat-left">0</b></span>
+      <span>Hints left: <b id="stat-hints">2</b></span>
+    </p>
+    <p id="result-line"></p>
+    <button id="btn-hint">Hint</button>
+    <button id="btn-undo">Undo</button>
+    <button id="btn-restart">Restart</button>
+    <button id="btn-back-home">Back to Home</button>
+    <div id="share-card" style="display:none">
+      <h2>Share card</h2>
+      <svg id="share-board" class="board" viewBox="0 0 500 400" aria-label="Finished picture"></svg>
+      <p id="share-date"></p>
+      <p id="share-text">I traced today's picture in one stroke in One Stroke Daily.</p>
+      <button id="btn-share-copy">Copy Share Text</button>
+    </div>
+  </section>
+
+  <section id="screen-month" style="display:none">
+    <h2>Finished pictures this month</h2>
+    <div id="month-list"></div>
+    <button id="btn-back-home-month">Back to Home</button>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
