@@ -8,6 +8,7 @@ Live: https://papajo.github.io/daily-games/
 
 | Folder | Game | Play |
 |---|---|---|
+| `blood-serpent/` | Blood Serpent (joshi's own build) | https://papajo.github.io/daily-games/blood-serpent/ |
 | `hidden-words-daily/` | Hidden Words Daily | https://papajo.github.io/daily-games/hidden-words-daily/ |
 | `one-stroke-daily/` | One Stroke Daily | https://papajo.github.io/daily-games/one-stroke-daily/ |
 | `knight-hop-daily/` | Knight Hop Daily | https://papajo.github.io/daily-games/knight-hop-daily/ |

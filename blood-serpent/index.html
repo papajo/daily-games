@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blood Serpent</title>
+  <style>
+    :root {
+      --bg-obsidian: #080405;
+      --panel-bg: #120709;
+      --border-crimson: #4a0e16;
+      --crimson-bright: #e01b36;
+      --crimson-glow: rgba(224, 27, 54, 0.55);
+      --text-main: #f4e6e8;
+      --text-muted: #9e767b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1b060a 0%, var(--bg-obsidian) 75%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--crimson-bright);
+      text-shadow: 0 0 14px var(--crimson-glow);
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-crimson);
+      border-radius: 6px;
+      padding: 4px 10px;
+      text-align: center;
+      min-width: 60px;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-crimson);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .toggle-label input {
+      accent-color: var(--crimson-bright);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .btn-small {
+      background: transparent;
+      border: 1px solid var(--border-crimson);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-small:hover {
+      background: rgba(224, 27, 54, 0.2);
+      border-color: var(--crimson-bright);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 2px solid var(--border-crimson);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      box-shadow: 0 0 28px rgba(120, 10, 26, 0.45), inset 0 0 40px rgba(160, 12, 32, 0.25);
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 3, 4, 0.84);
+      backdrop-filter: blur(3px);
+      text-align: center;
+      padding: 20px;
+      gap: 14px;
+      transition: opacity 0.2s;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      font-size: 1.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--crimson-bright);
+      text-shadow: 0 0 12px var(--crimson-glow);
+    }
+
+    .overlay p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .btn-primary {
+      background: var(--crimson-bright);
+      color: #fff;
+      border: none;
+      padding: 10px 26px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 16px var(--crimson-glow);
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: #ff2946;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 8px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .dpad button {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-crimson);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-size: 1.15rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .dpad button:active {
+      background: rgba(224, 27, 54, 0.35);
+      border-color: var(--crimson-bright);
+    }
+
+    .dpad .up { grid-column: 2; grid-row: 1; }
+    .dpad .left { grid-column: 1; grid-row: 2; }
+    .dpad .down { grid-column: 2; grid-row: 2; }
+    .dpad .right { grid-column: 3; grid-row: 2; }
+
+    .hint {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Blood Serpent</h1>
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="scoreEl">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Best</div>
+          <div class="stat-value" id="bestEl">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Level</div>
+          <div class="stat-value" id="levelEl">1</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="controls-bar">
+      <label class="toggle-label">
+        <input type="checkbox" id="speedToggle" checked />
+        Escalating Speed
+      </label>
+      <button class="btn-small" id="pauseBtn" type="button">Pause</button>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="gameCanvas" width="440" height="440"></canvas>
+
+      <div class="overlay" id="startOverlay">
+        <h2>Blood Serpent</h2>
+        <p>Devour crimson droplets to grow.<br />Avoid the walls and your own tail.</p>
+        <button class="btn-primary" id="startBtn" type="button">Start Hunt</button>
+      </div>
+
+      <div class="overlay hidden" id="pauseOverlay">
+        <h2>Paused</h2>
+        <p>Press Space or click Resume to continue.</p>
+        <button class="btn-primary" id="resumeBtn" type="button">Resume</button>
+      </div>
+
+      <div class="overlay hidden" id="gameOverOverlay">
+        <h2>Shattered</h2>
+        <p id="finalScoreText">Score: 0</p>
+        <button class="btn-primary" id="restartBtn" type="button">Rise Again</button>
+      </div>
+    </div>
+
+    <div class="dpad" aria-label="Directional Controls">
+      <button class="up" data-dir="up" type="button" aria-label="Up">▲</button>
+      <button class="left" data-dir="left" type="button" aria-label="Left">◄</button>
+      <button class="down" data-dir="down" type="button" aria-label="Down">▼</button>
+      <button class="right" data-dir="right" type="button" aria-label="Right">►</button>
+    </div>
+
+    <div class="hint">Arrow Keys / WASD to move • Space to pause • Swipe on canvas</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("scoreEl");
+    const bestEl = document.getElementById("bestEl");
+    const levelEl = document.getElementById("levelEl");
+    const speedToggle = document.getElementById("speedToggle");
+    const pauseBtn = document.getElementById("pauseBtn");
+
+    const startOverlay = document.getElementById("startOverlay");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const finalScoreText = document.getElementById("finalScoreText");
+
+    const GRID_COUNT = 22;
+    const CELL = canvas.width / GRID_COUNT;
+    const STORAGE_KEY = "blood_serpent_best";
+
+    let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
+    bestEl.textContent = bestScore;
+
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let food = { x: 10, y: 10 };
+    let particles = [];
+    let score = 0;
+    let level = 1;
+    let state = "start"; // start | playing | paused | gameover
+    let lastTick = 0;
+    let pulse = 0;
+    let shakeTime = 0;
+    let rafId = null;
+
+    function resetGame() {
+      const mid = Math.floor(GRID_COUNT / 2);
+      snake = [
+        { x: mid, y: mid },
+        { x: mid - 1, y: mid },
+        { x: mid - 2, y: mid }
+      ];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      particles = [];
+      score = 0;
+      level = 1;
+      shakeTime = 0;
+      updateHUD();
+      spawnFood();
+    }
+
+    function updateHUD() {
+      scoreEl.textContent = score;
+      levelEl.textContent = level;
+      if (score > bestScore) {
+        bestScore = score;
+        bestEl.textContent = bestScore;
+        localStorage.setItem(STORAGE_KEY, String(bestScore));
+      }
+    }
+
+    function spawnFood() {
+      let candidate;
+      do {
+        candidate = {
+          x: Math.floor(Math.random() * GRID_COUNT),
+          y: Math.floor(Math.random() * GRID_COUNT)
+        };
+      } while (snake.some(seg => seg.x === candidate.x && seg.y === candidate.y));
+      food = candidate;
+    }
+
+    function spawnBurst(gx, gy) {
+      const cx = gx * CELL + CELL / 2;
+      const cy = gy * CELL + CELL / 2;
+      for (let i = 0; i < 18; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.2 + Math.random() * 3.8;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: 0.028 + Math.random() * 0.025,
+          size: 2 + Math.random() * 3.5,
+          color: Math.random() > 0.35 ? "#e01b36" : "#ff5c72"
+        });
+      }
+    }
+
+    function getTickInterval() {
+      if (!speedToggle.checked) return 135;
+      return Math.max(60, 145 - (level - 1) * 10);
+    }
+
+    function setDirection(x, y) {
+      if (state !== "playing") return;
+      if (x === -dir.x && y === -dir.y) return;
+      nextDir = { x, y };
+    }
+
+    function startGame() {
+      resetGame();
+      state = "playing";
+      startOverlay.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      pauseBtn.textContent = "Pause";
+      lastTick = performance.now();
+    }
+
+    function togglePause() {
+      if (state === "playing") {
+        state = "paused";
+        pauseOverlay.classList.remove("hidden");
+        pauseBtn.textContent = "Resume";
+      } else if (state === "paused") {
+        state = "playing";
+        pauseOverlay.classList.add("hidden");
+        pauseBtn.textContent = "Pause";
+        lastTick = performance.now();
+      }
+    }
+
+    function triggerGameOver() {
+      state = "gameover";
+      shakeTime = 16;
+      finalScoreText.textContent = `Score: ${score} • Best: ${bestScore}`;
+      gameOverOverlay.classList.remove("hidden");
+    }
+
+    function step() {
+      dir = nextDir;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      if (
+        head.x < 0 ||
+        head.x >= GRID_COUNT ||
+        head.y < 0 ||
+        head.y >= GRID_COUNT ||
+        snake.some(seg => seg.x === head.x && seg.y === head.y)
+      ) {
+        triggerGameOver();
+        return;
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score += 10;
+        level = Math.floor(score / 50) + 1;
+        shakeTime = 8;
+        spawnBurst(food.x, food.y);
+        updateHUD();
+        spawnFood();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function updateParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        p.life -= p.decay;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = "#080405";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(110, 18, 30, 0.24)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < GRID_COUNT; i++) {
+        const pos = i * CELL;
+        ctx.beginPath();
+        ctx.moveTo(pos, 0);
+        ctx.lineTo(pos, canvas.height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, pos);
+        ctx.lineTo(canvas.width, pos);
+        ctx.stroke();
+      }
+
+      const vignette = ctx.createRadialGradient(
+        canvas.width / 2,
+        canvas.height / 2,
+        canvas.width * 0.25,
+        canvas.width / 2,
+        canvas.height / 2,
+        canvas.width * 0.72
+      );
+      vignette.addColorStop(0, "rgba(0,0,0,0)");
+      vignette.addColorStop(1, "rgba(120, 8, 22, 0.28)");
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawFood() {
+      const cx = food.x * CELL + CELL / 2;
+      const cy = food.y * CELL + CELL / 2;
+      const r = CELL * (0.32 + Math.sin(pulse * 5) * 0.05);
+
+      ctx.save();
+      ctx.shadowColor = "#ff1f40";
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = "#e01b36";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Highlight droplet sheen
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#ff8fa0";
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.3, cy - r * 0.3, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSnake() {
+      snake.forEach((seg, index) => {
+        const x = seg.x * CELL;
+        const y = seg.y * CELL;
+        const pad = index === 0 ? 1 : 2;
+        const size = CELL - pad * 2;
+        const ratio = index / Math.max(1, snake.length - 1);
+
+        ctx.save();
+        if (index === 0) {
+          ctx.shadowColor = "#ff1e3e";
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = "#e01b36";
+        } else {
+          ctx.shadowColor = "rgba(180, 16, 38, 0.45)";
+          ctx.shadowBlur = 6;
+          const r = Math.round(180 - ratio * 85);
+          const g = Math.round(16 - ratio * 8);
+          const b = Math.round(32 - ratio * 14);
+          ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        }
+
+        ctx.beginPath();
+        ctx.roundRect(x + pad, y + pad, size, size, index === 0 ? 6 : 4);
+        ctx.fill();
+        ctx.restore();
+
+        // Draw glowing eyes tracking direction
+        if (index === 0) {
+          const cx = x + CELL / 2;
+          const cy = y + CELL / 2;
+          const offset = 4.5;
+          let eye1, eye2;
+
+          if (dir.x === 1) {
+            eye1 = { x: cx + 4, y: cy - offset };
+            eye2 = { x: cx + 4, y: cy + offset };
+          } else if (dir.x === -1) {
+            eye1 = { x: cx - 4, y: cy - offset };
+            eye2 = { x: cx - 4, y: cy + offset };
+          } else if (dir.y === 1) {
+            eye1 = { x: cx - offset, y: cy + 4 };
+            eye2 = { x: cx + offset, y: cy + 4 };
+          } else {
+            eye1 = { x: cx - offset, y: cy - 4 };
+            eye2 = { x: cx + offset, y: cy - 4 };
+          }
+
+          ctx.fillStyle = "#fff0f2";
+          ctx.beginPath();
+          ctx.arc(eye1.x, eye1.y, 2, 0, Math.PI * 2);
+          ctx.arc(eye2.x, eye2.y, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    function drawParticles() {
+      particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    function loop(now) {
+      pulse += 0.016;
+      if (state === "playing" && now - lastTick >= getTickInterval()) {
+        step();
+        lastTick = now;
+      }
+
+      updateParticles();
+
+      ctx.save();
+      if (shakeTime > 0) {
+        const mag = shakeTime * 0.35;
+        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+        shakeTime--;
+      }
+
+      drawBackground();
+      drawFood();
+      drawSnake();
+      drawParticles();
+      ctx.restore();
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    // Event Listeners
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("restartBtn").addEventListener("click", startGame);
+    document.getElementById("resumeBtn").addEventListener("click", togglePause);
+    pauseBtn.addEventListener("click", togglePause);
+
+    window.addEventListener("keydown", e => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (e.key === " ") {
+        if (state === "playing" || state === "paused") togglePause();
+        else if (state === "start" || state === "gameover") startGame();
+        return;
+      }
+      switch (e.key.toLowerCase()) {
+        case "arrowup":
+        case "w":
+          setDirection(0, -1);
+          break;
+        case "arrowdown":
+        case "s":
+          setDirection(0, 1);
+          break;
+        case "arrowleft":
+        case "a":
+          setDirection(-1, 0);
+          break;
+        case "arrowright":
+        case "d":
+          setDirection(1, 0);
+          break;
+      }
+    });
+
+    document.querySelectorAll(".dpad button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const d = btn.dataset.dir;
+        if (d === "up") setDirection(0, -1);
+        if (d === "down") setDirection(0, 1);
+        if (d === "left") setDirection(-1, 0);
+        if (d === "right") setDirection(1, 0);
+      });
+    });
+
+    // Touch swipe controls
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const canvasWrap = document.getElementById("canvasWrap");
+
+    canvasWrap.addEventListener("touchstart", e => {
+      const touch = e.changedTouches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+    }, { passive: true });
+
+    canvasWrap.addEventListener("touchend", e => {
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+      if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        setDirection(dx > 0 ? 1 : -1, 0);
+      } else {
+        setDirection(0, dy > 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    resetGame();
+    rafId = requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
