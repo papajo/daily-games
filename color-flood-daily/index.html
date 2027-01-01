@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Flood Daily</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #fdf6ec; color: #222; }
+  body.big { font-size: 125%; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 1.6em; }
+  button { font-size: 1em; padding: 12px 16px; margin: 6px 4px; border-radius: 10px; border: 2px solid #444; background: #fff; cursor: pointer; }
+  button.big { display: block; width: 100%; font-size: 1.2em; font-weight: bold; background: #ffd23f; }
+  #board { display: grid; gap: 3px; margin: 12px 0; }
+  .cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 1.1em; color: rgba(0,0,0,0.55); border-radius: 4px; }
+  .cell.patch { outline: 3px solid #222; outline-offset: -3px; }
+  .colorBtn { color: rgba(0,0,0,0.7); font-weight: bold; min-width: 44%; }
+  .adBox { border: 2px dashed #999; padding: 14px; text-align: center; color: #666; margin: 14px 0; }
+  #shareCard { border: 2px solid #444; border-radius: 10px; padding: 14px; background: #fff; }
+  #monthGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  #monthGrid .day { border: 1px solid #bbb; border-radius: 6px; padding: 8px 0; text-align: center; }
+  #monthGrid .day.done { background: #bfe3c0; font-weight: bold; }
+  .muted { color: #555; }
+</style>
+</head>
+<body>
+<main>
+  <section id="homeScreen">
+    <h1>Color Flood Daily</h1>
+    <p id="hookLine">Flood the whole board in the fewest taps.</p>
+    <button id="playDailyBtn" class="big">Play Today's Board</button>
+    <h2>Practice</h2>
+    <button id="practiceSmallBtn">Small (5 by 5, 3 colors)</button>
+    <button id="practiceMediumBtn">Medium (6 by 6, 4 colors)</button>
+    <button id="practiceLargeBtn">Large (7 by 7, 4 colors)</button>
+    <button id="monthBtn" class="big">Month View</button>
+    <div id="adBox" class="adBox">Advertisement placeholder — Google AdMob at store stage</div>
+    <button id="removeAdsBtn">Remove ads — $4.99, coming later</button>
+    <h2>How to Play</h2>
+    <p>Your patch starts in the top-left corner. Tap a color button and the patch changes to that color and absorbs every touching square of that color. Make the whole board one color to finish the day. The proven best — the fewest taps possible, worked out in code before the board is shown — is printed up front. Each color also has a shape symbol (circle, triangle, square, diamond), so color is never the only clue. You get 2 free hints and free undo. No timer, no lives, no endless levels.</p>
+    <p>Hook (3 seconds): Flood the whole board in the fewest taps — the proven best is printed up front, so you know the target before you start.</p>
+    <p>Share text: I flooded today's board in the proven best taps in Color Flood Daily — one board, then it ends. Can you match it?</p>
+    <p>The Itch: restlessness at the moment you see a messy patchwork board and want it all one clean color.</p>
+    <p>Core action: tap a color button to flood your patch in 1 tap.</p>
+    <p>Next step: the big button is Play a practice board.</p>
+    <h2>Settings</h2>
+    <label><input type="checkbox" id="bigTextToggle"> Big text</label>
+  </section>
+
+  <section id="gameScreen" style="display:none">
+    <h1 id="gameTitle">Today's board</h1>
+    <p id="tapsLine"></p>
+    <div id="board"></div>
+    <div id="colorButtons"></div>
+    <button id="hintBtn">Hint</button>
+    <button id="undoBtn">Undo</button>
+    <button id="restartBtn">Restart</button>
+    <p id="resultLine"></p>
+    <div id="shareCard" style="display:none">
+      <h2>Share card</h2>
+      <p id="shareLine"></p>
+      <p id="shareText"></p>
+      <button id="shareBtn">Share</button>
+    </div>
+    <button id="practiceBtn" class="big">Play a practice board</button>
+    <button id="gameHomeBtn">Home</button>
+  </section>
+
+  <section id="monthScreen" style="display:none">
+    <h1 id="monthTitle">Month</h1>
+    <div id="monthGrid"></div>
+    <button id="monthBackBtn" class="big">Back</button>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
