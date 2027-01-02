@@ -8,6 +8,7 @@ Live: https://papajo.github.io/daily-games/
 
 | Folder | Game | Play |
 |---|---|---|
+| `swap-picture-daily/` | Swap Picture Daily | https://papajo.github.io/daily-games/swap-picture-daily/ |
 | `color-flood-daily/` | Color Flood Daily | https://papajo.github.io/daily-games/color-flood-daily/ |
 | `blood-serpent/` | Blood Serpent (joshi's own build) | https://papajo.github.io/daily-games/blood-serpent/ |
 | `hidden-words-daily/` | Hidden Words Daily | https://papajo.github.io/daily-games/hidden-words-daily/ |
